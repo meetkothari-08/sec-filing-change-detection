@@ -1,0 +1,22 @@
+# Pipeline settings. Secrets (SEC_USER_AGENT, API keys) live in .env, never here.
+
+sec:
+  data_base_url: https://data.sec.gov          # submissions + XBRL company facts
+  archives_base_url: https://www.sec.gov       # filing documents + ticker map
+  max_requests_per_second: 8                   # SEC limit is 10; we stay below it
+  burst_capacity: 1                            # token-bucket size; 1 = no bursts (see docs/decisions/0001)
+  timeout_seconds: 30
+  retry:
+    max_attempts: 5                            # total tries, including the first
+    backoff_initial_seconds: 1
+    backoff_max_seconds: 60
+
+ingest:
+  universe_file: config/companies.csv
+  forms: ["10-K"]                              # forms whose primary document we download
+  amendment_forms: ["10-K/A"]                  # recorded in the filing index, not downloaded (MVP)
+  years_back: 5                                # filing-date window, counted back from the run date
+
+paths:
+  bronze_dir: data/bronze
+  warehouse: data/warehouse.duckdb

@@ -1,0 +1,18 @@
+{
+  "cik": "19617",
+  "name": "JPMORGAN CHASE & CO",
+  "tickers": ["JPM"],
+  "filings": {
+    "recent": {
+      "accessionNumber": ["0001213900-26-100001", "0001213900-26-100002", "0000019617-26-000050", "0001213900-25-200003"],
+      "filingDate":      ["2026-11-20", "2026-11-19", "2026-02-20", "2025-07-01"],
+      "reportDate":      ["", "", "2025-12-31", ""],
+      "form":            ["424B2", "424B2", "10-K", "424B2"],
+      "primaryDocument": ["ea1.htm", "ea2.htm", "jpm-20251231.htm", "ea3.htm"]
+    },
+    "files": [
+      {"name": "CIK0000019617-submissions-001.json", "filingCount": 3, "filingFrom": "2016-01-04", "filingTo": "2025-06-30"},
+      {"name": "CIK0000019617-submissions-002.json", "filingCount": 2, "filingFrom": "2001-01-02", "filingTo": "2015-12-31"}
+    ]
+  }
+}

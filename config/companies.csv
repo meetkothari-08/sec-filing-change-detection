@@ -1,0 +1,31 @@
+ticker,name,sector
+AAPL,Apple Inc.,tech
+MSFT,Microsoft Corp.,tech
+GOOGL,Alphabet Inc.,tech
+AMZN,Amazon.com Inc.,tech
+META,Meta Platforms Inc.,tech
+NVDA,NVIDIA Corp.,tech
+ORCL,Oracle Corp.,tech
+CRM,Salesforce Inc.,tech
+ADBE,Adobe Inc.,tech
+INTC,Intel Corp.,tech
+CSCO,Cisco Systems Inc.,tech
+IBM,International Business Machines Corp.,tech
+AMD,Advanced Micro Devices Inc.,tech
+QCOM,Qualcomm Inc.,tech
+TXN,Texas Instruments Inc.,tech
+JPM,JPMorgan Chase & Co.,banks
+BAC,Bank of America Corp.,banks
+WFC,Wells Fargo & Co.,banks
+C,Citigroup Inc.,banks
+GS,Goldman Sachs Group Inc.,banks
+MS,Morgan Stanley,banks
+USB,U.S. Bancorp,banks
+PNC,PNC Financial Services Group Inc.,banks
+TFC,Truist Financial Corp.,banks
+COF,Capital One Financial Corp.,banks
+SCHW,Charles Schwab Corp.,banks
+BK,Bank of New York Mellon Corp.,banks
+STT,State Street Corp.,banks
+MTB,M&T Bank Corp.,banks
+FITB,Fifth Third Bancorp,banks

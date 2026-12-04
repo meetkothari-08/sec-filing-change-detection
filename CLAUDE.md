@@ -1,0 +1,50 @@
+# CLAUDE.md
+
+## Project
+
+SEC Filing Change Detection System: a daily pipeline that ingests SEC EDGAR filings, detects what changed versus each company's prior filing (risk-factor text, XBRL financials, 8-K events), classifies materiality, and serves results through a DuckDB/dbt warehouse, a Streamlit dashboard and alerts.
+
+Full spec, architecture, data model and week-by-week plan: @docs/PROJECT_SPEC.md
+
+## About the owner and the goal
+
+- Owner: Meet Kothari, MS MIS student at Texas A&M, building this as a portfolio project for Summer 2027 data internships (Data Analyst/BA, Data Engineer, AI/ML).
+- He must be able to explain every component in interviews. So:
+  - Work milestone by milestone (see the build plan in the spec), not the whole project at once.
+  - Before writing a significant component, briefly explain the approach and the trade-off in plain words.
+  - After finishing a milestone, summarize what was built, why, and what could be asked about it in an interview.
+  - Record notable design decisions as short notes in `docs/decisions/` (problem, options, choice, result).
+
+## Hard rules
+
+- **No chatbot / RAG / "chat with a filing" features.** This project must stay distinct from the owner's RAG project.
+- **SEC access:** every request sends `User-Agent` from `SEC_USER_AGENT` in `.env`; stay under 10 requests/second (target ≤ 8) via one shared rate limiter; retry with backoff on 429/5xx; cache downloads so nothing is fetched twice.
+- **Bronze data is immutable.** Pipelines are incremental and idempotent.
+- **Never fabricate metrics or results.** Evaluation numbers come only from `eval/run_eval.py` output. If something wasn't measured, say so.
+- **LLM calls only for units that are not unchanged.** Validate output with Pydantic, verify evidence quotes are verbatim substrings of the source, cache by input hash + prompt version, version prompts.
+- Thresholds, universe and alert rules live in `config/`, not hardcoded.
+- Secrets only in `.env` (gitignored); keep `.env.example` updated. Never commit data files or the DuckDB database.
+
+## Conventions
+
+- Python 3.11+, package code under `src/secdelta/`, type hints everywhere, Pydantic models for structured records.
+- Format and lint with ruff; tests with pytest. Add tests alongside each new module (use saved fixture filings in `tests/fixtures/` so tests never hit the network).
+- SQL transformations for silver → gold go in the dbt project with dbt tests (unique, not_null, relationships, accepted_values).
+- Logging via the standard `logging` module, structured enough to debug extraction failures; no silent failures (log and record extraction confidence).
+- Keep functions small and readable; prefer clarity over cleverness, since the owner will walk interviewers through this code.
+
+## Commands
+
+- Install: `python -m venv .venv` then `.venv\Scripts\python -m pip install -e ".[dev]"` (uv also works: `uv pip install -e ".[dev]"`)
+- Ingest MVP universe into bronze: `secdelta ingest` (subset: `secdelta ingest --tickers AAPL,JPM`)
+- Show bronze/manifest status: `secdelta status`
+- Run tests: `pytest`
+- Lint/format: `ruff check src tests` and `ruff format src tests`
+- Run dbt: `TBD` (Week 4)
+- Run eval: `TBD` (Week 5)
+- Launch dashboard: `TBD` (Week 6)
+
+## Current status
+
+- [x] Week 1: repo setup + ingestion (code + offline tests done; first live run pending a real SEC_USER_AGENT in `.env`)
+- [ ] Week 2: parsing (Item 1A extraction, risk units, silver tables)
