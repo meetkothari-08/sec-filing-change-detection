@@ -79,6 +79,11 @@ class BronzeStore:
             / safe_filename(primary_doc)
         )
 
+    def latest_submissions_dir(self, cik: int | str) -> Path | None:
+        folder = self.root / "submissions" / cik10(cik)
+        snapshots = sorted(p for p in folder.iterdir() if p.is_dir()) if folder.exists() else []
+        return snapshots[-1] if snapshots else None
+
     def latest_companyfacts(self, cik: int | str) -> Path | None:
         folder = self.root / "companyfacts" / cik10(cik)
         snapshots = sorted(folder.glob("*.json")) if folder.exists() else []

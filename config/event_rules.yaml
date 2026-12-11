@@ -1,0 +1,26 @@
+# 8-K item code -> event type and severity. Severity: high | elevated | normal | info.
+# Note: item 5.02 covers both departures and appointments of officers/directors; the item
+# code alone can't tell them apart, so it is rated "high" conservatively (see README).
+items:
+  "1.01": {event_type: material_agreement, severity: normal, description: Entry into a material definitive agreement}
+  "1.02": {event_type: agreement_terminated, severity: elevated, description: Termination of a material definitive agreement}
+  "1.03": {event_type: bankruptcy, severity: high, description: Bankruptcy or receivership}
+  "1.05": {event_type: cybersecurity_incident, severity: high, description: Material cybersecurity incident}
+  "2.01": {event_type: acquisition_disposition, severity: elevated, description: Completion of acquisition or disposition of assets}
+  "2.02": {event_type: earnings_release, severity: normal, description: Results of operations and financial condition}
+  "2.03": {event_type: new_debt_obligation, severity: elevated, description: Creation of a direct financial obligation}
+  "2.04": {event_type: debt_acceleration, severity: high, description: Triggering events that accelerate a financial obligation}
+  "2.05": {event_type: restructuring, severity: elevated, description: Costs associated with exit or disposal activities}
+  "2.06": {event_type: material_impairment, severity: high, description: Material impairments}
+  "3.01": {event_type: delisting_notice, severity: high, description: Notice of delisting or failure to satisfy listing rule}
+  "3.02": {event_type: unregistered_equity_sale, severity: normal, description: Unregistered sales of equity securities}
+  "3.03": {event_type: security_holder_rights_change, severity: elevated, description: Material modification to rights of security holders}
+  "4.01": {event_type: auditor_change, severity: elevated, description: Changes in registrant's certifying accountant}
+  "4.02": {event_type: non_reliance_prior_financials, severity: high, description: Non-reliance on previously issued financial statements}
+  "5.01": {event_type: change_in_control, severity: high, description: Changes in control of registrant}
+  "5.02": {event_type: officer_director_change, severity: high, description: Departure or appointment of directors or certain officers}
+  "5.03": {event_type: bylaws_amendment, severity: normal, description: Amendments to articles of incorporation or bylaws}
+  "5.07": {event_type: shareholder_vote, severity: normal, description: Submission of matters to a vote of security holders}
+  "7.01": {event_type: reg_fd_disclosure, severity: normal, description: Regulation FD disclosure}
+  "8.01": {event_type: other_event, severity: normal, description: Other events}
+  "9.01": {event_type: financial_exhibits, severity: info, description: Financial statements and exhibits}

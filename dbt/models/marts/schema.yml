@@ -1,0 +1,123 @@
+version: 2
+
+models:
+  - name: dim_company
+    description: One row per company in the universe.
+    columns:
+      - name: cik
+        tests: [unique, not_null]
+      - name: ticker
+        tests: [unique, not_null]
+      - name: sector
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["tech", "banks"]
+
+  - name: dim_filing
+    description: One row per in-scope filing; prior_accession links each 10-K to the previous one.
+    columns:
+      - name: accession
+        tests: [unique, not_null]
+      - name: cik
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: cik
+      - name: form_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["10-K", "10-K/A"]
+      - name: prior_accession
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_filing')
+                field: accession
+
+  - name: fact_section_change
+    description: Section-level change score per 10-K versus the prior 10-K.
+    columns:
+      - name: accession
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_filing')
+                field: accession
+      - name: section
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["1A", "3", "7", "9A"]
+      - name: similarity
+        tests: [not_null]
+      - name: pct_changed
+        tests: [not_null]
+
+  - name: fact_text_change
+    description: One row per added, removed or modified unit, with LLM labels when available.
+    columns:
+      - name: change_id
+        tests: [unique, not_null]
+      - name: accession
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_filing')
+                field: accession
+      - name: change_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["added", "removed", "modified"]
+      - name: materiality
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["high", "medium", "low"]
+      - name: category
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["cybersecurity", "ai_technology", "supply_chain", "regulatory",
+                         "litigation", "macro_rates", "geopolitical", "climate_esg",
+                         "liquidity_debt", "competition", "customer_concentration",
+                         "accounting_controls", "labor", "other"]
+
+  - name: fact_financials
+    description: Annual metrics and ratios with YoY change and anomaly flags.
+    columns:
+      - name: financial_id
+        tests: [unique, not_null]
+      - name: cik
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: cik
+      - name: anomaly_flag
+        tests: [not_null]
+
+  - name: fact_events
+    description: One row per 8-K item, with event type and severity from config/event_rules.yaml.
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: cik
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: cik
+      - name: severity
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["high", "elevated", "normal", "info"]

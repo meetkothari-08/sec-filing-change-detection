@@ -1,0 +1,24 @@
+# docker compose up dagster dashboard
+#   dagster   -> http://localhost:3000 (daily schedule + manual runs)
+#   dashboard -> http://localhost:8501
+# Secrets come from .env (SEC_USER_AGENT required; ANTHROPIC_API_KEY for the LLM step).
+services:
+  pipeline:
+    build: .
+    env_file: .env
+    volumes: ["./data:/app/data"]
+    command: ["secdelta", "run-daily"]
+    profiles: ["manual"]
+
+  dagster:
+    build: .
+    env_file: .env
+    volumes: ["./data:/app/data"]
+    ports: ["3000:3000"]
+    command: ["dagster", "dev", "-f", "orchestration/definitions.py", "-h", "0.0.0.0", "-p", "3000"]
+
+  dashboard:
+    build: .
+    volumes: ["./data:/app/data"]
+    ports: ["8501:8501"]
+    command: ["streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0", "--server.port=8501"]

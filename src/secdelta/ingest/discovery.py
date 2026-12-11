@@ -35,6 +35,7 @@ class FilingRecord(BaseModel):
     filing_date: date
     report_date: date | None
     primary_doc: str | None
+    items: list[str] = []  # 8-K item codes, e.g. ["2.02", "9.01"]
 
 
 def parse_ticker_map(payload: dict[str, Any]) -> dict[str, TickerInfo]:
@@ -57,6 +58,7 @@ def parse_filings_block(block: dict[str, Sequence[Any]], cik: int) -> list[Filin
     filing_dates = block.get("filingDate", [""] * n)
     report_dates = block.get("reportDate", [""] * n)
     primary_docs = block.get("primaryDocument", [""] * n)
+    items = block.get("items", [""] * n)
 
     records = []
     for i in range(n):
@@ -68,6 +70,7 @@ def parse_filings_block(block: dict[str, Sequence[Any]], cik: int) -> list[Filin
                 filing_date=date.fromisoformat(filing_dates[i]),
                 report_date=_optional_date(report_dates[i]),
                 primary_doc=primary_docs[i] or None,
+                items=_split_items(items[i]),
             )
         )
     return records
@@ -95,6 +98,10 @@ def window_start(today: date, years_back: int) -> date:
 
 def accession_no_dashes(accession: str) -> str:
     return accession.replace("-", "")
+
+
+def _split_items(value: str | None) -> list[str]:
+    return [item.strip() for item in (value or "").split(",") if item.strip()]
 
 
 def _optional_date(value: str | None) -> date | None:

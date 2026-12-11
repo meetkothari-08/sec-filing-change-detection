@@ -18,6 +18,8 @@ from typing import Literal
 import duckdb
 from pydantic import BaseModel
 
+from secdelta.storage.silver import ensure_schema
+
 BronzeKind = Literal["ticker_map", "submissions", "companyfacts", "filing_doc"]
 FetchStatus = Literal["downloaded", "not_found", "failed"]
 
@@ -82,6 +84,7 @@ class Warehouse:
             db_path.parent.mkdir(parents=True, exist_ok=True)
         self.con = duckdb.connect(str(db_path))
         self.con.execute(_SCHEMA)
+        ensure_schema(self.con)
 
     def record_fetch(self, row: ManifestRow) -> None:
         self.con.execute(

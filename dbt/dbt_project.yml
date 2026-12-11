@@ -1,0 +1,25 @@
+name: secdelta
+version: "1.0.0"
+config-version: 2
+profile: secdelta
+
+model-paths: ["models"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+# Defaults only. `secdelta transform` passes the real values from config/settings.yaml
+# with --vars, so thresholds live in one place.
+vars:
+  anomaly_z: 2.0
+  min_history_points: 3
+  min_sector_peers: 3
+
+models:
+  secdelta:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

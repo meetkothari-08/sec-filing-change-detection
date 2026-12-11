@@ -1,31 +1,31 @@
-ticker,name,sector
-AAPL,Apple Inc.,tech
-MSFT,Microsoft Corp.,tech
-GOOGL,Alphabet Inc.,tech
-AMZN,Amazon.com Inc.,tech
-META,Meta Platforms Inc.,tech
-NVDA,NVIDIA Corp.,tech
-ORCL,Oracle Corp.,tech
-CRM,Salesforce Inc.,tech
-ADBE,Adobe Inc.,tech
-INTC,Intel Corp.,tech
-CSCO,Cisco Systems Inc.,tech
-IBM,International Business Machines Corp.,tech
-AMD,Advanced Micro Devices Inc.,tech
-QCOM,Qualcomm Inc.,tech
-TXN,Texas Instruments Inc.,tech
-JPM,JPMorgan Chase & Co.,banks
-BAC,Bank of America Corp.,banks
-WFC,Wells Fargo & Co.,banks
-C,Citigroup Inc.,banks
-GS,Goldman Sachs Group Inc.,banks
-MS,Morgan Stanley,banks
-USB,U.S. Bancorp,banks
-PNC,PNC Financial Services Group Inc.,banks
-TFC,Truist Financial Corp.,banks
-COF,Capital One Financial Corp.,banks
-SCHW,Charles Schwab Corp.,banks
-BK,Bank of New York Mellon Corp.,banks
-STT,State Street Corp.,banks
-MTB,M&T Bank Corp.,banks
-FITB,Fifth Third Bancorp,banks
+ticker,name,sector,industry
+AAPL,Apple Inc.,tech,consumer_hardware
+MSFT,Microsoft Corp.,tech,software
+GOOGL,Alphabet Inc.,tech,internet_services
+AMZN,Amazon.com Inc.,tech,internet_retail_cloud
+META,Meta Platforms Inc.,tech,internet_services
+NVDA,NVIDIA Corp.,tech,semiconductors
+ORCL,Oracle Corp.,tech,software
+CRM,Salesforce Inc.,tech,software
+ADBE,Adobe Inc.,tech,software
+INTC,Intel Corp.,tech,semiconductors
+CSCO,Cisco Systems Inc.,tech,networking
+IBM,International Business Machines Corp.,tech,it_services
+AMD,Advanced Micro Devices Inc.,tech,semiconductors
+QCOM,Qualcomm Inc.,tech,semiconductors
+TXN,Texas Instruments Inc.,tech,semiconductors
+JPM,JPMorgan Chase & Co.,banks,diversified_banks
+BAC,Bank of America Corp.,banks,diversified_banks
+WFC,Wells Fargo & Co.,banks,diversified_banks
+C,Citigroup Inc.,banks,diversified_banks
+GS,Goldman Sachs Group Inc.,banks,investment_banking
+MS,Morgan Stanley,banks,investment_banking
+USB,U.S. Bancorp,banks,regional_banks
+PNC,PNC Financial Services Group Inc.,banks,regional_banks
+TFC,Truist Financial Corp.,banks,regional_banks
+COF,Capital One Financial Corp.,banks,consumer_finance
+SCHW,Charles Schwab Corp.,banks,brokerage
+BK,Bank of New York Mellon Corp.,banks,custody_banks
+STT,State Street Corp.,banks,custody_banks
+MTB,M&T Bank Corp.,banks,regional_banks
+FITB,Fifth Third Bancorp,banks,regional_banks

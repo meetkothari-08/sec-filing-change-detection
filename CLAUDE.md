@@ -35,16 +35,30 @@ Full spec, architecture, data model and week-by-week plan: @docs/PROJECT_SPEC.md
 
 ## Commands
 
-- Install: `python -m venv .venv` then `.venv\Scripts\python -m pip install -e ".[dev]"` (uv also works: `uv pip install -e ".[dev]"`)
+- Install: `python -m venv .venv` then `.venv\Scripts\python -m pip install -e ".[all]"` (just `.[dev]` for tests; uv also works)
 - Ingest MVP universe into bronze: `secdelta ingest` (subset: `secdelta ingest --tickers AAPL,JPM`)
+- Parse bronze -> silver: `secdelta parse`
+- Detect changes: `secdelta detect` (embeddings only, no API calls: `secdelta detect --no-llm`)
+- Run dbt (silver -> gold + tests): `secdelta transform`
+- Alerts and digest: `secdelta alerts`, `secdelta digest --days 1` (Slack only with `--send`)
+- Whole daily pipeline: `secdelta run-daily`; Dagster: `dagster dev -f orchestration/definitions.py`
 - Show bronze/manifest status: `secdelta status`
 - Run tests: `pytest`
-- Lint/format: `ruff check src tests` and `ruff format src tests`
-- Run dbt: `TBD` (Week 4)
-- Run eval: `TBD` (Week 5)
-- Launch dashboard: `TBD` (Week 6)
+- Lint/format: `ruff check src tests eval dashboard orchestration` and `ruff format src tests eval dashboard orchestration`
+- Run eval: `python eval/run_eval.py` (labeling app: `streamlit run eval/label_app.py`)
+- Launch dashboard: `streamlit run dashboard/app.py`
 
 ## Current status
 
-- [x] Week 1: repo setup + ingestion (code + offline tests done; first live run pending a real SEC_USER_AGENT in `.env`)
-- [ ] Week 2: parsing (Item 1A extraction, risk units, silver tables)
+All milestones are built and tested offline, on synthetic filings only. None of it has been validated on real SEC data yet.
+
+- [x] Week 1: repo setup + ingestion
+- [x] Week 2: parsing (Item 1A extraction, risk units, XBRL normalization, 8-K items, silver tables)
+- [x] Week 3: Engine A (alignment, section scores, LLM classifier with validation, evidence check, cache)
+- [x] Week 4: Engine B + dbt gold star schema with tests
+- [x] Week 5: evaluation harness (`eval/run_eval.py`, labeling app); **no labels yet, so no results**
+- [x] Week 6: alerts, digest, Dagster schedule, Streamlit dashboard
+- [x] Stretch (partial): 8-K events, combined alerts, Docker Compose, CI
+- [ ] First live run: needs a real `SEC_USER_AGENT` in `.env` (and `ANTHROPIC_API_KEY` for labels)
+- [ ] Hand-label ~100 filing pairs and financial spot checks, then run the eval
+- [ ] Later: S&P 500 scale, 10-Qs, many-to-one unit matching

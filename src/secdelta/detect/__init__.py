@@ -1,1 +1,1 @@
-"""Placeholder: built in a later milestone (see docs/PROJECT_SPEC.md §11)."""
+"""Change detection: alignment, scoring, LLM classification, events, alerts."""

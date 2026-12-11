@@ -49,6 +49,7 @@ class Company(BaseModel):
     ticker: str
     name: str
     sector: str
+    industry: str = ""
 
 
 @dataclass

@@ -12,9 +12,18 @@ dependencies = [
     "pyyaml>=6.0",
     "duckdb>=1.0",
     "typer>=0.12",
+    "beautifulsoup4>=4.12",
+    "lxml>=5.0",
+    "numpy>=1.26",
 ]
 
 [project.optional-dependencies]
+llm = ["anthropic>=0.70"]
+ml = ["sentence-transformers>=3.0"]
+dbt = ["dbt-duckdb>=1.8"]
+orchestration = ["dagster>=1.8", "dagster-webserver>=1.8"]
+dashboard = ["streamlit>=1.38", "pandas>=2.2"]
+all = ["secdelta[llm,ml,dbt,orchestration,dashboard]"]
 dev = [
     "pytest>=8.0",
     "respx>=0.21",

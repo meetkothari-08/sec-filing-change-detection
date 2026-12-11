@@ -20,3 +20,45 @@ ingest:
 paths:
   bronze_dir: data/bronze
   warehouse: data/warehouse.duckdb
+
+parse:
+  parser_version: "1.0"                        # bump to force re-parsing of all filings
+  sections: ["1A"]                             # supported: 1A, 3, 7, 9A
+  min_section_chars: 2000                      # shorter = probably a cross-reference, not the section
+  max_heading_chars: 400                       # longer emphasized blocks are body text, not headings
+  min_headings_for_unit_split: 3               # fewer headings -> fall back to paragraph units
+  min_paragraph_chars: 40                      # paragraph-mode units shorter than this are dropped
+
+embeddings:
+  backend: sentence_transformers               # or "hashing" (no ML dependency; used in tests)
+  model_name: sentence-transformers/all-MiniLM-L6-v2
+  hashing_dim: 4096
+
+alignment:
+  unchanged_threshold: 0.97                    # cosine above this (+ fuzzy check) = unchanged
+  modified_threshold: 0.75                     # below this there is no match: added / removed
+  unchanged_min_fuzzy: 0.95                    # word-level text ratio required for "unchanged"
+
+llm:
+  enabled: true                                # false = run alignment only (embeddings-only ablation)
+  provider: anthropic
+  model: claude-opus-5-5
+  effort: low                                  # classification is a simple task
+  max_tokens: 2048
+  max_units_per_filing: 150                    # cost guard: skip classification beyond this
+  prompt_version: classify_change_v1
+  price_input_per_mtok: 4.00                   # USD, used only to report cost per filing
+  price_output_per_mtok: 20.00
+
+financials:
+  anomaly_z: 2.0                               # |z| above this vs own history or sector = anomaly
+  min_history_points: 3                        # need this many prior years before z-scores count
+
+events:
+  rules_file: config/event_rules.yaml
+
+alerts:
+  rules_file: config/alert_rules.yaml
+  watchlist: ["AAPL", "MSFT", "NVDA", "JPM", "BAC", "GS"]
+  digest_dir: data/digests
+  digest_min_materiality: high

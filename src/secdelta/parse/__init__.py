@@ -1,1 +1,1 @@
-"""Placeholder: built in a later milestone (see docs/PROJECT_SPEC.md §11)."""
+"""Bronze -> silver parsing: HTML blocks, sections, risk units, XBRL."""

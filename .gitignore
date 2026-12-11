@@ -16,3 +16,9 @@ __pycache__/
 .ruff_cache/
 dist/
 build/
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/.user.yml
+logs/

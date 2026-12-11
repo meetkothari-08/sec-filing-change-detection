@@ -1,0 +1,35 @@
+# Combined alerts: fire when enough different signals for one company fall inside
+# `window_days` of each other. Signal types: text_change, financial, event.
+rules:
+  - name: liquidity_stress
+    severity: high
+    window_days: 120
+    min_signals: 2
+    signals:
+      - {type: text_change, categories: [liquidity_debt], change_types: [added, modified], materiality: [high, medium]}
+      - {type: financial, metric: cash_and_equivalents, yoy_below: -0.40}
+      - {type: event, event_types: [officer_director_change, debt_acceleration, new_debt_obligation]}
+
+  - name: accounting_red_flag
+    severity: high
+    window_days: 180
+    min_signals: 1
+    signals:
+      - {type: text_change, categories: [accounting_controls], change_types: [added], materiality: [high]}
+      - {type: event, event_types: [non_reliance_prior_financials, auditor_change]}
+
+  - name: cyber_exposure
+    severity: elevated
+    window_days: 120
+    min_signals: 2
+    signals:
+      - {type: text_change, categories: [cybersecurity], change_types: [added, modified], materiality: [high, medium]}
+      - {type: event, event_types: [cybersecurity_incident]}
+
+  - name: anomaly_with_new_risk
+    severity: elevated
+    window_days: 120
+    min_signals: 2
+    signals:
+      - {type: financial, metrics: [revenue, operating_income, net_income, operating_cash_flow], anomaly: true}
+      - {type: text_change, change_types: [added], materiality: [high]}

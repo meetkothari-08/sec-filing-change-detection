@@ -1,0 +1,38 @@
+version: 2
+
+sources:
+  - name: pipeline
+    description: Tables written by the Python pipeline (bronze bookkeeping and silver layer).
+    schema: main
+    tables:
+      - name: filing_index
+        columns:
+          - name: accession
+            tests: [unique, not_null]
+      - name: silver_companies
+        columns:
+          - name: ticker
+            tests: [unique, not_null]
+      - name: silver_sections
+      - name: silver_section_scores
+      - name: silver_unit_changes
+        columns:
+          - name: change_id
+            tests: [unique, not_null]
+      - name: silver_change_labels
+      - name: silver_xbrl_facts
+      - name: silver_events
+      - name: ref_event_rules
+        columns:
+          - name: item_code
+            tests: [unique, not_null]
+      - name: fact_alerts
+        description: Written by `secdelta alerts` (rules in config/alert_rules.yaml).
+        columns:
+          - name: alert_id
+            tests: [unique, not_null]
+          - name: severity
+            tests:
+              - accepted_values:
+                  arguments:
+                    values: ["high", "elevated", "normal"]

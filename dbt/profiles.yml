@@ -1,0 +1,8 @@
+secdelta:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('SECDELTA_WAREHOUSE', '../data/warehouse.duckdb') }}"
+      schema: main
+      threads: 4
