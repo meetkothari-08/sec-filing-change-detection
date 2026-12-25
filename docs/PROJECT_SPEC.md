@@ -1,4 +1,7 @@
-# SEC Filing Change Detection System — Project Spec
+# SEC Filing Change Detection System: Project Spec
+
+> This is the plan written before the build. The [README](../README.md) describes what exists
+> today; [decisions](decisions/) explain where the two differ.
 
 ## 1. Summary
 
@@ -111,7 +114,7 @@ High-priority alert when signals coincide for a company within a window, e.g. ne
 | `dim_filing` | accession, cik, form_type, period_of_report, filed_at, prior_accession |
 | `fact_section_change` | accession, section, similarity, pct_changed, n_added, n_removed, n_modified |
 | `fact_text_change` | one row per changed unit: accession, section, change_type, category, materiality, summary, evidence_old, evidence_new, similarity, prompt_version |
-| `fact_financials` | cik, fiscal_period, metric, value, yoy_pct, qoq_pct, anomaly_flag |
+| `fact_financials` | cik, fiscal_period, metric, value, yoy_pct, anomaly_flag |
 | `fact_events` | accession, item_code, event_type, severity, filed_at |
 | `fact_alerts` | cik, alert_type, severity, signals, created_at |
 

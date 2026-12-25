@@ -1,6 +1,6 @@
 # 0007: Gold layer, alerts, and orchestration
 
-**Status:** accepted (Week 4/6)
+**Status:** accepted
 
 ## Problem
 Turn silver tables into something analysts can query and that runs unattended every day.
@@ -22,4 +22,8 @@ Turn silver tables into something analysts can query and that runs unattended ev
 
 ## Result
 - `dbt build` passes on a warehouse built from test fixtures (see tests/test_end_to_end.py).
-- Docker Compose runs Dagster and the dashboard against a mounted `data/` volume.
+- The dashboard first kept one connection open, which locked the file and made every
+  pipeline write fail while a browser tab was open. It now opens the warehouse for each page
+  load and closes it again, and shows a message if the pipeline is writing at that moment.
+- Docker Compose runs Dagster and the dashboard against a mounted `data/` volume. CI builds
+  the image and loads the Dagster definitions in it.

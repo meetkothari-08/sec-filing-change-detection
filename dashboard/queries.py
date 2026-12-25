@@ -11,6 +11,13 @@ MATERIALITY_ORDER = (
 )
 
 
+def has_labels(con: duckdb.DuckDBPyConnection) -> bool:
+    """True once the LLM step has labeled at least one change."""
+    return con.execute(
+        "SELECT COUNT(*) > 0 FROM fact_text_change WHERE materiality IS NOT NULL"
+    ).fetchone()[0]
+
+
 def daily_feed(con: duckdb.DuckDBPyConnection, since) -> pd.DataFrame:
     """New filings ranked by how material their changes are."""
     return con.execute(

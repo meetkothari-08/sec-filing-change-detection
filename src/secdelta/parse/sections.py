@@ -14,7 +14,7 @@ Strategy, in order (see docs/decisions/0003):
    return an empty section.
 
 Every result carries a confidence score and the method used, so extraction quality can
-be measured (Week 5) and low-confidence sections can be reviewed or excluded.
+be measured and low-confidence sections can be reviewed or excluded.
 """
 
 import logging

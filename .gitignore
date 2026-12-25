@@ -23,5 +23,8 @@ dbt/logs/
 dbt/.user.yml
 logs/
 
+# Dagster scratch folders
+.tmp_dagster_home_*/
+
 # Local preview config (machine-specific paths)
 .claude/launch.json

@@ -82,12 +82,17 @@ def parse(settings: AppSettings) -> ParseSummary:
 
 
 def detect(settings: AppSettings, use_llm: bool | None = None) -> DetectSummary:
+    """Align and score; label changes with the LLM when it is enabled and a key is set."""
     use_llm = settings.llm.enabled if use_llm is None else use_llm
+    api_key = load_optional_secrets().anthropic_api_key
+    if use_llm and not api_key:
+        logger.warning("ANTHROPIC_API_KEY is not set: comparing filings without LLM labels")
+        use_llm = False
     warehouse = Warehouse(settings.paths.warehouse)
     try:
         classifier = None
         if use_llm:
-            provider = AnthropicProvider(settings.llm, load_optional_secrets().anthropic_api_key)
+            provider = AnthropicProvider(settings.llm, api_key)
             classifier = ChangeClassifier(provider, LLMCache(warehouse.con), settings.llm)
         return ChangeDetector(
             warehouse, settings, make_embedder(settings.embeddings), classifier
@@ -101,6 +106,7 @@ def transform(settings: AppSettings, command: str = "build") -> None:
     dbt_vars = {
         "anomaly_z": settings.financials.anomaly_z,
         "min_history_points": settings.financials.min_history_points,
+        "min_sector_peers": settings.financials.min_sector_peers,
     }
     env = {**os.environ, "SECDELTA_WAREHOUSE": str(Path(settings.paths.warehouse).resolve())}
     dbt = Path(sys.executable).with_name("dbt.exe" if os.name == "nt" else "dbt")

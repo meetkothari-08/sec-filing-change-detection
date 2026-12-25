@@ -5,7 +5,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 
 COPY pyproject.toml README.md ./
 COPY src ./src
-RUN pip install --no-cache-dir -e ".[llm,ml,dbt,orchestration,dashboard]"
+# CPU build of PyTorch: the default Linux build adds several GB of GPU libraries.
+RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu \
+    -e ".[llm,ml,dbt,orchestration,dashboard]"
 
 COPY config ./config
 COPY dbt ./dbt

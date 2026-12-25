@@ -2,8 +2,8 @@
 
 Small **synthetic** files that follow the exact shape of SEC EDGAR responses
 (submissions API, company_tickers.json). Values are made up and trimmed to a few
-filings, so tests stay fast and never hit the network. Replace or extend with real
-snapshots from `data/bronze/` when a parser needs realistic content (Week 2).
+filings, so tests stay fast and never hit the network. The 10-K
+documents used by the parser tests are built in `tests/filing_builder.py`.
 
 - `company_tickers.json`: two companies (AAPL, JPM).
 - `submissions_CIK0000320193.json`: tech company, everything in `recent`, no extra pages.

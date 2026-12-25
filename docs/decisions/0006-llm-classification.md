@@ -1,6 +1,6 @@
 # 0006: Reliable, affordable LLM labels
 
-**Status:** accepted (Week 3)
+**Status:** accepted
 
 ## Problem
 Changed units need a category, a materiality rating and a one-line summary. LLMs can
@@ -19,7 +19,8 @@ every unit of every filing would be expensive.
 - **Cache** keyed by sha256(prompt version + model + input); a new prompt version is a new
   file (`classify_change_v2.md`), never an edit, so labels are reproducible.
 - Provider-agnostic `LLMProvider` protocol; `AnthropicProvider` uses `claude-opus-5-5` at
-  low effort with server-side refusal fallback; `FakeProvider` for tests.
+  low effort with server-side refusal fallback. Without an API key the stage logs a
+  warning and skips the labels, so the rest of the pipeline still runs; `FakeProvider` for tests.
 - Cost is computed from measured token counts × configured prices.
 
 ## Result

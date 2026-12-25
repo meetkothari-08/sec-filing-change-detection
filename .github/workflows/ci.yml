@@ -15,7 +15,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install
-        run: pip install -e ".[dev,dbt,dashboard]"
+        run: pip install -e ".[dev,dbt,dashboard,orchestration]"
       - name: Lint
         run: |
           ruff check src tests eval dashboard orchestration
@@ -24,3 +24,26 @@ jobs:
         run: pytest
       - name: dbt parse
         run: dbt parse --project-dir dbt --profiles-dir dbt
+      - name: Dagster definitions load
+        run: dagster definitions validate -f orchestration/definitions.py
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t secdelta .
+      - name: CLI and Dagster definitions work in the image
+        run: |
+          docker run --rm secdelta secdelta --help
+          docker run --rm secdelta dagster definitions validate -f orchestration/definitions.py
+      - name: Compose starts Dagster and the dashboard
+        run: |
+          cp .env.example .env
+          docker compose up -d dagster dashboard
+          for url in http://localhost:3000/server_info http://localhost:8501/_stcore/health; do
+            curl --fail --silent --show-error --retry 20 --retry-delay 3 --retry-all-errors "$url"
+          done
+      - name: Logs
+        if: always()
+        run: docker compose logs --tail 40

@@ -1,6 +1,6 @@
 # 0005: Aligning risk units across years
 
-**Status:** accepted (Week 3)
+**Status:** accepted
 
 ## Problem
 Decide for each risk factor whether it is unchanged, modified, added or removed, when

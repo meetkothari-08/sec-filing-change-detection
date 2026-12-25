@@ -9,8 +9,8 @@ from secdelta.detect.classifier import ChangeClassifier, ClassificationError, ev
 from secdelta.detect.embeddings import HashingEmbedder
 from secdelta.detect.scoring import cosine_tf, score_section
 from secdelta.llm.cache import LLMCache
-from secdelta.llm.provider import FakeProvider
 from secdelta.storage.warehouse import Warehouse
+from tests.fake_provider import FakeProvider
 
 EMB = HashingEmbedder(2048)
 CFG = AlignmentSettings(unchanged_threshold=0.97, modified_threshold=0.5, unchanged_min_fuzzy=0.95)

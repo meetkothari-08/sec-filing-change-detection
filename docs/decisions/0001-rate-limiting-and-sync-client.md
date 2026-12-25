@@ -1,6 +1,6 @@
-# 0001 — Rate limiting and a synchronous HTTP client
+# 0001: Rate limiting and a synchronous HTTP client
 
-**Status:** accepted (Week 1)
+**Status:** accepted
 
 ## Problem
 SEC allows at most 10 requests/second per client and blocks clients that exceed it
@@ -35,4 +35,4 @@ And for the client:
   and that 4 threads sharing the limiter still total 8 req/s (fake clock, runs instantly).
 - At 8 req/s, the MVP universe needs roughly 30 companies × (1 submissions + a few
   pages + 5 docs + 1 facts) ≈ 250–300 requests, under a minute of pure request budget.
-  (Estimate from the request count, not a measurement; measure in Week 5.)
+  That is an estimate. Measured: a run that downloaded 135 filings took 80 seconds.

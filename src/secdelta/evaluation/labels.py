@@ -14,7 +14,6 @@ current unit gets a row; prior units appear only when removed. `materiality` is
 optional (labeled on a subset).
 """
 
-import json
 import random
 from pathlib import Path
 from typing import Literal
@@ -105,7 +104,3 @@ def sample_pairs(
             if by_sector[sector] and len(picked) < n:
                 picked.append(by_sector[sector].pop())
     return picked
-
-
-def labels_to_jsonl(labels: list[PairLabel]) -> str:
-    return "\n".join(json.dumps(label.model_dump()) for label in labels)

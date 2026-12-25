@@ -1,6 +1,6 @@
 # 0004: XBRL tag normalization and restatements
 
-**Status:** accepted (Week 2/4)
+**Status:** accepted
 
 ## Problem
 Company facts list every value under its us-gaap tag, repeated in every filing that

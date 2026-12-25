@@ -1,9 +1,9 @@
 # SEC Filing Change Detection
 
 A daily pipeline that ingests SEC EDGAR filings, detects **what changed** versus each
-company's prior filing (risk-factor text, XBRL financials, 8-K events), classifies how
-material each change is, and serves a ranked feed of changes through a DuckDB/dbt
-warehouse, a Streamlit dashboard and a watchlist digest.
+company's prior filing (risk-factor text, XBRL financials, 8-K events), and serves a ranked
+feed of changes through a DuckDB/dbt warehouse, a Streamlit dashboard and a watchlist digest.
+An optional LLM step labels each change with a category and materiality.
 
 A 10-K runs to hundreds of pages and most of it repeats last year's text. This project
 lines up each risk factor with the same one from the year before, so what is left to read
@@ -27,7 +27,7 @@ flowchart LR
   B --> P[Parse<br/>Item 1A, risk units,<br/>XBRL facts, 8-K items]
   P --> S[(Silver<br/>DuckDB)]
   S --> D[Detect<br/>embedding alignment,<br/>section scores]
-  D -->|only changed units| L[LLM labels<br/>Pydantic + verbatim<br/>evidence + cache]
+  D -.->|optional, only changed units| L[LLM labels<br/>Pydantic + verbatim<br/>evidence + cache]
   L --> S
   S --> G[dbt gold<br/>star schema + tests]
   G --> A[Combined alerts]
@@ -72,7 +72,8 @@ count of modified risks.
 |---|---|
 | ![Daily feed](docs/images/feed.png) | ![Leaderboard](docs/images/leaderboard.png) |
 
-The High and Medium columns in the feed stay at 0 until the LLM step has run.
+Once the LLM step has run, the feed also ranks by materiality and a Sector page shows which risk
+categories are rising.
 
 ## Quick start
 Needs Python 3.11+. The SEC asks every client to identify itself, so put your name and email
@@ -84,7 +85,7 @@ python -m venv .venv
 copy .env.example .env               # put your name + email in SEC_USER_AGENT
 .venv\Scripts\secdelta ingest --tickers AAPL,JPM
 .venv\Scripts\secdelta parse
-.venv\Scripts\secdelta detect --no-llm   # or without --no-llm once ANTHROPIC_API_KEY is set
+.venv\Scripts\secdelta detect            # adds LLM labels if ANTHROPIC_API_KEY is set
 .venv\Scripts\secdelta transform
 .venv\Scripts\secdelta alerts
 .venv\Scripts\secdelta digest --days 365
@@ -92,9 +93,11 @@ copy .env.example .env               # put your name + email in SEC_USER_AGENT
 ```
 
 Other entry points:
-- Tests and lint: `pytest`, `ruff check src tests eval dashboard orchestration`
-- Evaluation: `python eval/run_eval.py` (label pairs first: `streamlit run eval/label_app.py`)
-- Orchestration: `dagster dev -f orchestration/definitions.py`
+- Tests and lint: `pip install -e ".[dev]"`, then `pytest` and
+  `ruff check src tests eval dashboard orchestration`
+- Evaluation: `python eval/run_eval.py` (optional hand labels: `streamlit run eval/label_app.py`)
+- Daily run: `secdelta run-daily`, or on a schedule with
+  `dagster dev -f orchestration/definitions.py`
 - Docker: `docker compose up dagster dashboard`
 
 ## Layout
@@ -111,7 +114,7 @@ src/secdelta/
   stages.py        one function per pipeline stage (CLI and Dagster share them)
 dbt/               staging -> intermediate -> marts (dim_company, dim_filing, fact_*)
 orchestration/     Dagster assets + daily schedule
-dashboard/         Streamlit app (feed, company, sector, leaderboard)
+dashboard/         Streamlit app (feed, company, leaderboard, sector)
 eval/              run_eval.py, label_app.py, labels/, results/
 tests/             offline tests on synthetic filings (no network)
 data/              gitignored: bronze/, warehouse.duckdb, digests/
@@ -122,11 +125,13 @@ data/              gitignored: bronze/, warehouse.duckdb, digests/
   characters fail.
 - Section extraction was tuned on the same 150 filings it is measured on. Expect a lower
   success rate on companies it has not seen.
-- The LLM step is tested with a fake provider only; it has not been run on real filings, so
-  the Sector page and materiality labels are empty until it is.
+- The LLM step is covered by offline tests with canned replies. It has not been run on real
+  filings yet, so there are no materiality labels, and the dashboard hides the views that need
+  them.
 - A risk split into two shows up as modified + added (no many-to-one matching yet).
 - `total_debt` uses long-term debt tags only; banks have no gross profit or inventory.
-- 8-K item 5.02 covers both departures and appointments and is rated high either way.
+- 8-K item 5.02 covers both departures and appointments and is rated high either way, so an
+  alert that includes it (such as `liquidity_stress`) is a prompt to look, not a finding.
 
 ## Author
 Meet Kothari, MS Management Information Systems, Texas A&M University

@@ -1,5 +1,5 @@
 -- One row per company / fiscal year / metric with YoY change and anomaly flags.
--- 10-K only (MVP), so qoq_pct is always null; it is kept for the 10-Q extension.
+-- Annual (10-K) data only.
 with metrics as (
     select m.*, c.sector
     from {{ ref('int_financial_metrics') }} as m
@@ -76,7 +76,6 @@ select
     value,
     prior_value,
     yoy_pct,
-    cast(null as double) as qoq_pct,
     z_own,
     z_sector,
     coalesce(abs(z_own) > {{ var('anomaly_z') }}, false)

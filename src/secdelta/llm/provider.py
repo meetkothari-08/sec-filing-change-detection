@@ -8,7 +8,6 @@ guaranteed to be valid JSON for the schema. Pydantic still validates it afterwar
 because the schema can't express everything (e.g. max summary length).
 """
 
-import json
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -34,14 +33,12 @@ class LLMProvider(Protocol):
 
 
 class AnthropicProvider:
-    def __init__(self, settings: LLMSettings, api_key: str | None = None) -> None:
+    def __init__(self, settings: LLMSettings, api_key: str) -> None:
         try:
             import anthropic
         except ImportError as exc:  # pragma: no cover - optional extra
             raise RuntimeError('LLM classification needs: pip install -e ".[llm]"') from exc
-        # With api_key=None the SDK resolves credentials itself (ANTHROPIC_API_KEY or an
-        # `ant auth login` profile).
-        self._client = anthropic.Anthropic(api_key=api_key) if api_key else anthropic.Anthropic()
+        self._client = anthropic.Anthropic(api_key=api_key)
         self.model = settings.model
         self._settings = settings
 
@@ -71,31 +68,3 @@ class AnthropicProvider:
             output_tokens=response.usage.output_tokens,
             model=response.model,
         )
-
-
-class FakeProvider:
-    """Deterministic provider for tests and offline runs: returns canned JSON."""
-
-    def __init__(self, responses: list[dict] | None = None, model: str = "fake-model") -> None:
-        self.model = model
-        self.calls: list[tuple[str, str]] = []
-        self._responses = list(responses or [])
-
-    def complete_json(self, system: str, user: str, schema: dict) -> LLMResponse:
-        self.calls.append((system, user))
-        payload = self._responses.pop(0) if self._responses else _default_label(user)
-        return LLMResponse(
-            json.dumps(payload), input_tokens=100, output_tokens=50, model=self.model
-        )
-
-
-def _default_label(user: str) -> dict:
-    data = json.loads(user)
-    return {
-        "change_type": data["change_type"],
-        "category": "other",
-        "summary": "Placeholder label from FakeProvider.",
-        "materiality": "low",
-        "evidence_old": None,
-        "evidence_new": None,
-    }

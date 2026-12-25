@@ -58,6 +58,7 @@ llm:
 financials:
   anomaly_z: 2.0                               # |z| above this vs own history or sector = anomaly
   min_history_points: 3                        # need this many prior years before z-scores count
+  min_sector_peers: 3                          # and this many sector peers in the same year
 
 events:
   rules_file: config/event_rules.yaml

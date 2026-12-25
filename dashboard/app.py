@@ -3,8 +3,8 @@
 Four pages, all reading the gold tables (read-only connection):
   1. Daily feed    new filings ranked by materiality of their changes
   2. Company view  side-by-side risk-factor diff + financial trend
-  3. Sector view   risk categories rising year over year in a sector
-  4. Leaderboard   companies with the largest 10-K rewrites
+  3. Leaderboard   companies with the largest 10-K rewrites
+  4. Sector view   risk categories rising year over year (only once LLM labels exist)
 """
 
 import difflib
@@ -32,13 +32,18 @@ CHANGE_LABELS = {"added": "Added", "removed": "Removed", "modified": "Modified"}
 st.set_page_config(page_title="SEC filing changes", layout="wide")
 
 
-@st.cache_resource
 def connection() -> duckdb.DuckDBPyConnection:
+    """Open the warehouse for one page load. DuckDB allows a single writer, so keeping this
+    open between page loads would block the pipeline."""
     path = load_settings().paths.warehouse
     if not Path(path).exists():
         st.error(f"Warehouse {path} not found. Run the pipeline first (secdelta run-daily).")
         st.stop()
-    return duckdb.connect(str(path), read_only=True)
+    try:
+        return duckdb.connect(str(path), read_only=True)
+    except duckdb.IOException:
+        st.info("The pipeline is updating the warehouse. Reload this page in a minute.")
+        st.stop()
 
 
 con = connection()
@@ -88,12 +93,17 @@ def page_feed() -> None:
     if feed.empty:
         st.info("No compared 10-K filings in this window.")
         return
-    st.caption(
-        "Ranked by number of high, then medium materiality changes, then share of "
-        "Risk Factors text that changed."
-    )
+    if q.has_labels(con):
+        hidden = ["accession"]
+        st.caption(
+            "Ranked by number of high, then medium materiality changes, then share of "
+            "Risk Factors text that changed."
+        )
+    else:
+        hidden = ["accession", "n_high", "n_medium"]
+        st.caption("Ranked by share of Risk Factors text that changed.")
     st.dataframe(
-        feed.drop(columns=["accession"]),
+        feed.drop(columns=hidden),
         hide_index=True,
         width="stretch",
         column_config={
@@ -310,11 +320,14 @@ def page_leaderboard() -> None:
     )
 
 
-st.navigation(
-    [
-        st.Page(page_feed, title="Daily feed", url_path="feed", default=True),
-        st.Page(page_company, title="Company view", url_path="company"),
-        st.Page(page_sector, title="Sector view", url_path="sector"),
-        st.Page(page_leaderboard, title="Leaderboard", url_path="leaderboard"),
-    ]
-).run()
+pages = [
+    st.Page(page_feed, title="Daily feed", url_path="feed", default=True),
+    st.Page(page_company, title="Company view", url_path="company"),
+    st.Page(page_leaderboard, title="Leaderboard", url_path="leaderboard"),
+]
+try:
+    if q.has_labels(con):
+        pages.append(st.Page(page_sector, title="Sector view", url_path="sector"))
+    st.navigation(pages).run()
+finally:
+    con.close()

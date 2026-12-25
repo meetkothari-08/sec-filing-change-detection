@@ -1,6 +1,6 @@
-# 0002 — Bronze layout, caching and idempotency
+# 0002: Bronze layout, caching and idempotency
 
-**Status:** accepted (Week 1)
+**Status:** accepted
 
 ## Problem
 Bronze must be immutable ("exactly as received"), nothing should be downloaded twice,
@@ -28,7 +28,7 @@ a filed 10-K never changes, while the submissions list and XBRL facts grow over 
 - `bronze_manifest` (DuckDB, keyed by path) records URL, kind, CIK, accession, status,
   HTTP code, sha256, bytes and time. Failures (404, gave up) are rows too: no silent
   failures. A later successful fetch replaces the failure row.
-- `filing_index` (keyed by accession) lists in-scope filings; Week 2 parses from it.
+- `filing_index` (keyed by accession) lists in-scope filings; the parser works from it.
   10-K/A amendments are indexed but not downloaded in the MVP.
 - File names coming from SEC JSON are validated before being used in paths.
 

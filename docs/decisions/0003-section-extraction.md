@@ -1,6 +1,6 @@
 # 0003: Section extraction from messy 10-K HTML
 
-**Status:** accepted (Week 2), revised after the first full run
+**Status:** accepted, revised after the first full run
 
 ## Problem
 Item 1A has to be found in HTML that differs a lot between companies: inline XBRL,

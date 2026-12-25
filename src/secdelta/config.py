@@ -60,7 +60,7 @@ class EmbeddingSettings(BaseModel):
 
 class AlignmentSettings(BaseModel):
     unchanged_threshold: float = Field(0.97, gt=0, le=1)
-    modified_threshold: float = Field(0.75, gt=0, le=1)
+    modified_threshold: float = Field(0.70, gt=0, le=1)
     unchanged_min_fuzzy: float = Field(0.95, ge=0, le=1)
     unchanged_max_edit_words: int = Field(7, ge=0)
     name_aliases: dict[str, str] = Field(default_factory=dict)
@@ -87,6 +87,7 @@ class LLMSettings(BaseModel):
 class FinancialSettings(BaseModel):
     anomaly_z: float = Field(2.0, gt=0)
     min_history_points: int = Field(3, ge=2)
+    min_sector_peers: int = Field(3, ge=2)
 
 
 class EventSettings(BaseModel):

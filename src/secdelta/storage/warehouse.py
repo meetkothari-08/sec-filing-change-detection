@@ -5,7 +5,7 @@
   fails silently. Keyed by the bronze path, so re-running a day upserts rather than
   duplicates.
 - `filing_index`: one row per discovered in-scope filing (10-K, 10-K/A). This is the
-  list Week 2's parser works from. Keyed by accession number.
+  list the parser works from. Keyed by accession number.
 
 SQL is kept plain so it ports to Postgres/Snowflake later.
 """
@@ -147,11 +147,6 @@ class Warehouse:
     def manifest_counts(self) -> list[tuple[str, str, int]]:
         return self.con.execute(
             "SELECT kind, status, COUNT(*) FROM bronze_manifest GROUP BY 1, 2 ORDER BY 1, 2"
-        ).fetchall()
-
-    def filing_counts(self) -> list[tuple[str, str, int]]:
-        return self.con.execute(
-            "SELECT ticker, form, COUNT(*) FROM filing_index GROUP BY 1, 2 ORDER BY 1, 2"
         ).fetchall()
 
     def close(self) -> None:

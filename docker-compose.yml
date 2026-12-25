@@ -5,6 +5,7 @@
 services:
   pipeline:
     build: .
+    image: secdelta
     env_file: .env
     volumes: ["./data:/app/data"]
     command: ["secdelta", "run-daily"]
@@ -12,6 +13,7 @@ services:
 
   dagster:
     build: .
+    image: secdelta
     env_file: .env
     volumes: ["./data:/app/data"]
     ports: ["3000:3000"]
@@ -19,6 +21,7 @@ services:
 
   dashboard:
     build: .
+    image: secdelta
     volumes: ["./data:/app/data"]
     ports: ["8501:8501"]
     command: ["streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0", "--server.port=8501"]
