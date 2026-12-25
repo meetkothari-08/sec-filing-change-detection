@@ -47,14 +47,22 @@ step. The percentages come from [eval/results/results.md](eval/results/results.m
 | Measure | Result |
 |---|---|
 | Risk Factors section extracted | 149 of 150 filings (99.3%) |
-| Year-over-year comparisons | 118 |
-| Risk factors compared | 4,167: 1,570 unchanged, 2,120 modified, 234 added, 243 removed |
-| Units that never need the LLM (unchanged) | 37.7% |
+| Section boundaries match the filing's own table-of-contents links | 105 of 106 filings that have links (99.1%) |
+| Change type correct, controlled-edit benchmark | **93.9%** (macro F1 0.94); cosine similarity alone: 75.1% |
+| Stored financials equal the number printed in the filing | 901 of 939 (96.0%) |
+| Risk factors compared, 118 year-over-year pairs | 4,138: 1,371 unchanged, 2,348 modified, 205 added, 214 removed |
+| Units that never need the LLM (unchanged) | 33.1% |
+| Parsing speed, 4 processes | 150 filings in 73 seconds |
 
-**Not measured yet**
-- Whether the change types are right (precision, recall, F1): needs hand-labeled filing pairs.
-- LLM label quality and cost: needs an API key and the same labels.
-- Financial values against the printed statements: needs a spot-check file.
+**How these were checked.** The benchmark takes real risk factors, makes known edits (a number
+changed, "not" added, a sentence added or deleted, half rewritten, risks removed, risks from a
+competitor added) and scores the detector on 15 companies that were not used to tune the
+threshold. Artificial edits are not the same as real year-over-year changes, so this is not the
+accuracy on real pairs. Method and limits:
+[decision 0008](docs/decisions/0008-evaluation-without-hand-labels.md).
+
+**Not measured yet:** accuracy on hand-labeled real pairs, and the quality and cost of the LLM
+labels (needs an API key).
 
 Fewer units were unchanged than the design assumed. Most risk factors get at least a small edit
 each year, so the filter saves less than planned, and the share of text changed says more than a

@@ -117,3 +117,16 @@ def test_year_end_balance_wins_over_other_dates_in_the_year():
     )
     facts = normalize_company_facts(payload, TAG_MAP)
     assert [f.value for f in facts if f.metric == "total_assets"] == [2.0]
+
+
+def test_total_revenue_tagged_by_the_bank_beats_the_sum():
+    def year(value):
+        return [fact(value, "2024-12-31", "a", "2025-02-01", 2024, "2024-01-01")]
+
+    payload = _payload(
+        InterestIncomeExpenseNet=year(30.0),
+        NoninterestIncome=year(8.0),
+        Revenues=year(37.0),  # includes a securities loss that sits outside both parts
+    )
+    revenue = by_key(normalize_company_facts(payload, TAG_MAP))[("revenue", 2024)]
+    assert revenue.value == 37.0

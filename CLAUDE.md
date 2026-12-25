@@ -56,7 +56,7 @@ All milestones are built and tested. Full live run on 2026-12-24: 30 companies, 
 - [x] Week 2: parsing (Item 1A extraction, risk units, XBRL normalization, 8-K items, silver tables)
 - [x] Week 3: Engine A (alignment, section scores, LLM classifier with validation, evidence check, cache)
 - [x] Week 4: Engine B + dbt gold star schema with tests
-- [x] Week 5: evaluation harness (`eval/run_eval.py`, labeling app); **no labels yet, so no results**
+- [x] Week 5: evaluation harness (`eval/run_eval.py`): controlled-edit benchmark and checks against the filings (decision 0008); labeling app built, **no hand labels yet**
 - [x] Week 6: alerts, digest, Dagster schedule, Streamlit dashboard
 - [x] Stretch (partial): 8-K events, combined alerts, Docker Compose, CI
 - [x] First live run on AAPL + JPM (`detect --no-llm`)

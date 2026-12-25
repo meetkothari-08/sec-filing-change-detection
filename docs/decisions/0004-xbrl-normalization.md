@@ -32,8 +32,8 @@ and some ratios were impossible (Capital One's net margin was 175%).
   dated a day after year end, when a new accounting rule starts. Only the value at the
   fiscal year end is kept.
 - **Bank revenue.** `RevenueFromContractWithCustomer...` covers only customer fees at a
-  bank. Revenue is now net interest income + noninterest income whenever both are reported;
-  this equals the total revenue the banks tag themselves, where they tag it. `Revenues` now
+  bank. Revenue is now the total the bank tags itself, or net interest income + noninterest
+  income when it tags none. `Revenues` now
   also outranks the contract tag for everyone, because it is the total.
 - **Tag switches are not growth.** AMD's debt "grew" 2,466x because the value moved from one
   debt tag to another. YoY is now empty in a year where the source tag changed. The cost is
@@ -45,4 +45,5 @@ and some ratios were impossible (Capital One's net margin was 175%).
 - Simplifications to revisit: `total_debt` uses long-term debt tags only; banks have no
   gross profit or inventory, so those ratios are simply absent for them.
 - Accuracy vs reported statements is measured by spot checks
-  (`eval/labels/financial_spot_checks.csv`). **Not measured yet.**
+  (`eval/labels/financial_spot_checks.csv`, none yet) and automatically against the
+  numbers printed in the filings (decision 0008).

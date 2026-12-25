@@ -62,6 +62,7 @@ class AlignmentSettings(BaseModel):
     unchanged_threshold: float = Field(0.97, gt=0, le=1)
     modified_threshold: float = Field(0.75, gt=0, le=1)
     unchanged_min_fuzzy: float = Field(0.95, ge=0, le=1)
+    unchanged_max_edit_words: int = Field(7, ge=0)
     name_aliases: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")

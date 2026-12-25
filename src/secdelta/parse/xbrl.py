@@ -14,7 +14,8 @@ Problems this solves (see docs/decisions/0004):
    the period the value covers (a 2024 10-K reports 2022 revenue with fy=2024). So the
    fiscal year is derived from the period end date instead.
 5. **Bank revenue.** Banks report total revenue as net interest income + noninterest
-   income. Their contract-revenue tag covers customer fees only, so the sum is used.
+   income. Their contract-revenue tag covers customer fees only, so it is replaced by
+   that sum when the bank does not tag a total itself.
 6. **Two dates in one year.** Filings also report mid-year or opening balances (e.g. the
    day after year end, when a new accounting rule starts). Only the year-end value is kept.
 
@@ -34,6 +35,7 @@ from pydantic import BaseModel
 logger = logging.getLogger(__name__)
 
 ANNUAL_FORMS = {"10-K", "10-K/A"}
+TOTAL_REVENUE_TAGS = {"Revenues", "RevenuesNetOfInterestExpense"}
 MIN_ANNUAL_DAYS, MAX_ANNUAL_DAYS = 350, 380
 
 
@@ -108,6 +110,9 @@ def _use_bank_revenue(facts: list[AnnualFact]) -> list[AnnualFact]:
             continue
         other = by_key.get(("noninterest_income", year))
         if other is None or other.period_end != interest.period_end:
+            continue
+        reported = by_key.get(("revenue", year))
+        if reported is not None and reported.tag in TOTAL_REVENUE_TAGS:
             continue
         by_key[("revenue", year)] = interest.model_copy(
             update={

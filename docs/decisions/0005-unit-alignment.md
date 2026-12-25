@@ -36,8 +36,8 @@ companies reorder risks, reword them, and occasionally split or merge them.
   old name to the new one for comparison only; the stored text is unchanged.
 
 ## Revised after the first full run (30 companies, 118 comparisons)
-- Exact matches were expected to cover most units. They did not: 37.7% were unchanged and
-  2,120 of 4,167 were modified, many of them by small edits. The LLM filter saves less than planned.
+- Exact matches were expected to cover most units. They did not: about a third were unchanged
+  and more than half were modified, many of them by small edits. The LLM filter saves less than planned.
 - Pairs are built from consecutive filings. If last year's extraction failed, the pair is
   skipped instead of silently comparing against the year before.
 - The parser version is now part of `alignment_version`. Before that, a parser fix changed
@@ -48,4 +48,6 @@ companies reorder risks, reword them, and occasionally split or merge them.
 - Known limitation: a split shows as modified + added. Many-to-one matching is a
   listed improvement.
 - Accuracy, per-class F1 and the threshold sweep come from `eval/run_eval.py` on hand
-  labels. **Not measured yet.**
+  labels. **Not measured yet** on
+  real pairs; a benchmark with known edits is described in decision 0008, which also
+  changed the matching threshold to 0.70 and added a limit on the longest edit.

@@ -10,7 +10,9 @@ Sections of the report:
   materiality  LLM vs labels, and a no-LLM heuristic baseline (ablation)
   financials   XBRL values vs hand-entered spot checks (needs eval/labels/financial_spot_checks.csv)
   cost         LLM tokens and $ per filing, share of units filtered before the LLM
-  throughput   filings/hour per stage from pipeline_runs, filing-to-alert latency
+  benchmark    change detection on known edits to real risk factors (no labels needed)
+  documents    section boundaries and printed financials checked against the filings
+  throughput   filings/hour per stage (largest run), filing-to-alert latency
 """
 
 import csv
@@ -26,7 +28,9 @@ import duckdb
 from secdelta.config import AlignmentSettings, AppSettings
 from secdelta.detect.alignment import align_units
 from secdelta.detect.classifier import estimate_cost_usd
-from secdelta.detect.embeddings import CachingEmbedder, Embedder
+from secdelta.detect.embeddings import CachingEmbedder, Embedder, HashingEmbedder
+from secdelta.evaluation.benchmark import run_benchmark
+from secdelta.evaluation.document_checks import check_documents
 from secdelta.evaluation.labels import PairLabel, load_labels
 from secdelta.evaluation.metrics import accuracy, cohen_kappa, confusion, macro_f1, per_class_prf
 
@@ -65,6 +69,10 @@ def run_evaluation(
         "sweep": threshold_sweep(con, labels, cached, settings.alignment),
         "materiality": materiality_metrics(con, labels, settings.llm.prompt_version),
         "financials": financial_spot_checks(con, labels_dir / "financial_spot_checks.csv"),
+        "benchmark": run_benchmark(con, cached, HashingEmbedder(), settings.alignment)
+        or not_measured("needs parsed filings from at least two companies per sector"),
+        "documents": check_documents(con, settings.parse.workers)
+        or not_measured("no downloaded filings"),
         "cost": cost_metrics(con, settings),
         "throughput": throughput_metrics(con),
     }
@@ -351,20 +359,23 @@ def cost_metrics(con, settings: AppSettings) -> dict:
 def throughput_metrics(con) -> dict:
     rows = con.execute(
         """
-        SELECT stage, SUM(n_items), SUM(epoch(finished_at) - epoch(started_at)), COUNT(*)
-        FROM pipeline_runs GROUP BY stage ORDER BY stage
+        SELECT stage, n_items, epoch(finished_at) - epoch(started_at)
+        FROM pipeline_runs
+        QUALIFY ROW_NUMBER() OVER (
+            PARTITION BY stage ORDER BY n_items DESC, started_at DESC
+        ) = 1
+        ORDER BY stage
         """
     ).fetchall()
     if not rows:
         return not_measured("no pipeline runs recorded yet")
     stages = {
         stage: {
-            "runs": runs,
             "items": int(items or 0),
             "seconds": float(seconds or 0),
             "items_per_hour": (items / seconds * 3600) if seconds and items else None,
         }
-        for stage, items, seconds, runs in rows
+        for stage, items, seconds in rows
     }
     latencies = [
         r[0]
@@ -438,7 +449,9 @@ def render_markdown(r: dict) -> str:
         )
     )
 
-    lines += ["", "## Change-type detection"]
+    lines += _render_benchmark(r["benchmark"]) + _render_documents(r["documents"])
+
+    lines += ["", "## Change-type detection on hand labels"]
     al = r["alignment"]
     if _status_or(al):
         lines.append(_status_or(al))
@@ -527,11 +540,75 @@ def render_markdown(r: dict) -> str:
     else:
         for stage, m in tp["stages"].items():
             lines.append(
-                f"- {stage}: {m['items']} items in {m['seconds']:.0f}s over {m['runs']} runs "
-                f"({_fmt(m['items_per_hour'])} per hour)"
+                f"- {stage}: {m['items']} items in {m['seconds']:.0f}s "
+                f"({m['items_per_hour'] or 0:,.0f} per hour, largest run)"
             )
         lines.append(
             f"- filing-to-alert median: {_fmt(tp['filing_to_alert_hours_median'])} hours "
             f"({tp['filing_to_alert_note']})"
         )
     return "\n".join(lines) + "\n"
+
+
+def _render_benchmark(b: dict) -> list[str]:
+    lines = ["", "## Change detection on controlled edits"]
+    if _status_or(b):
+        return [*lines, _status_or(b)]
+    full = b["test"]["full method"]
+    lines += [
+        "Real risk factors with known edits, so the right answers are known without labels. "
+        "Artificial edits are not the same as real year-over-year pairs. Scores are for the "
+        f"{len(b['test_companies'])} test companies; the threshold sweep used the other "
+        f"{len(b['dev_companies'])}.",
+        "",
+        "| method | accuracy | macro F1 | right prior unit |",
+        "|---|---|---|---|",
+    ]
+    for name, m in b["test"].items():
+        lines.append(
+            f"| {name} | {_fmt(m['accuracy'], True)} | {_fmt(m['macro_f1'])} "
+            f"| {_fmt(m['pairing_accuracy'], True)} |"
+        )
+    lines += [
+        "",
+        f"Full method, {full['n_units']} units:",
+        "",
+        "| class | precision | recall | F1 | support |",
+        "|---|---|---|---|---|",
+    ]
+    for cls, m in full["per_class"].items():
+        lines.append(
+            f"| {cls} | {_fmt(m['precision'])} | {_fmt(m['recall'])} | {_fmt(m['f1'])} "
+            f"| {m['support']} |"
+        )
+    lines += ["", "| edit | n | detected |", "|---|---|---|"]
+    lines += [
+        f"| {edit} | {m['n']} | {_fmt(m['recall'], True)} |"
+        for edit, m in sorted(full["recall_by_edit"].items())
+    ]
+    sweep = ", ".join(
+        f"{x['modified_threshold']:.2f}: {_fmt(x['macro_f1'])}" for x in b["dev_sweep"]
+    )
+    lines += ["", f"Matching threshold sweep, macro F1 on dev companies: {sweep}. "]
+    lines[-1] += f"Configured: {b['configured_threshold']:.2f}."
+    return lines
+
+
+def _render_documents(d: dict) -> list[str]:
+    lines = ["", "## Section boundaries and financials checked against the filings"]
+    if _status_or(d):
+        return [*lines, _status_or(d)]
+    b, f = d["boundaries"], d["printed_financials"]
+    lines.append(
+        f"- **Boundaries:** {b['n_with_links']} of {b['n_filings']} filings link their table of "
+        f"contents to the section. The extracted text agrees with the linked text (at least 95% "
+        f"of words both ways) in **{b['n_ok']} ({_fmt(b['rate'], True)})**. Mean precision "
+        f"{_fmt(b['mean_precision'], True)}, mean recall {_fmt(b['mean_recall'], True)}."
+    )
+    metrics = ", ".join(f"{m} {v['match']}/{v['n']}" for m, v in f["by_metric"].items())
+    lines.append(
+        f"- **Financials:** **{f['n_match']} of {f['n_checks']} ({_fmt(f['rate'], True)})** stored "
+        "values equal the number printed in the filing, found by row label. A miss can also mean "
+        f"the check read the wrong table. {metrics}."
+    )
+    return lines

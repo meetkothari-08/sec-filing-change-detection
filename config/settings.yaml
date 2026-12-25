@@ -38,8 +38,9 @@ embeddings:
 
 alignment:
   unchanged_threshold: 0.97                    # cosine above this (+ fuzzy check) = unchanged
-  modified_threshold: 0.75                     # below this there is no match: added / removed
+  modified_threshold: 0.70                     # below this there is no match: added / removed
   unchanged_min_fuzzy: 0.95                    # word-level text ratio required for "unchanged"
+  unchanged_max_edit_words: 7                  # a longer added/removed run of words = modified
   name_aliases:                                # company renames are not risk changes: old -> new
     JPMorgan Chase: JPMorganChase              # restyled in the FY2024 10-K
 

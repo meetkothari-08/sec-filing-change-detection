@@ -1,11 +1,12 @@
 {
-  "generated_at": "2026-12-25T00:40:55+00:00",
+  "generated_at": "2026-12-25T01:02:14+00:00",
   "config": {
     "embedder": "sentence-transformers/all-MiniLM-L6-v2",
     "alignment": {
       "unchanged_threshold": 0.97,
-      "modified_threshold": 0.75,
+      "modified_threshold": 0.7,
       "unchanged_min_fuzzy": 0.95,
+      "unchanged_max_edit_words": 7,
       "name_aliases": {
         "JPMorgan Chase": "JPMorganChase"
       }
@@ -23,8 +24,8 @@
       "low_confidence": 1
     },
     "ok_by_method": {
-      "item_heading": 118,
       "title_fallback": 17,
+      "item_heading": 118,
       "exhibit13_title_fallback": 14
     },
     "by_sector": {
@@ -59,10 +60,615 @@
     "status": "not_measured",
     "reason": "financial_spot_checks.csv not found (hand-copy values from filed statements)"
   },
+  "benchmark": {
+    "seed": 20261224,
+    "dev_companies": [
+      "AAPL",
+      "AMD",
+      "BAC",
+      "C",
+      "CRM",
+      "FITB",
+      "GS",
+      "INTC",
+      "META",
+      "MSFT",
+      "NVDA",
+      "PNC",
+      "SCHW",
+      "TFC",
+      "USB"
+    ],
+    "test_companies": [
+      "ADBE",
+      "AMZN",
+      "BNY",
+      "COF",
+      "CSCO",
+      "GOOGL",
+      "IBM",
+      "JPM",
+      "MS",
+      "MTB",
+      "ORCL",
+      "QCOM",
+      "STT",
+      "TXN",
+      "WFC"
+    ],
+    "test": {
+      "full method": {
+        "n_units": 554,
+        "accuracy": 0.9386281588447654,
+        "macro_f1": 0.9366035347157213,
+        "per_class": {
+          "unchanged": {
+            "precision": 0.9897959183673469,
+            "recall": 1.0,
+            "f1": 0.9948717948717948,
+            "support": 194
+          },
+          "modified": {
+            "precision": 0.9695431472081218,
+            "recall": 0.955,
+            "f1": 0.9622166246851385,
+            "support": 200
+          },
+          "added": {
+            "precision": 0.9041095890410958,
+            "recall": 0.9166666666666666,
+            "f1": 0.9103448275862068,
+            "support": 72
+          },
+          "removed": {
+            "precision": 0.8734177215189873,
+            "recall": 0.8846153846153846,
+            "f1": 0.8789808917197452,
+            "support": 78
+          }
+        },
+        "pairing_accuracy": 0.9720812182741116,
+        "recall_by_edit": {
+          "half rewritten": {
+            "n": 47,
+            "recall": 0.8723404255319149
+          },
+          "sentence inserted": {
+            "n": 51,
+            "recall": 0.9607843137254902
+          },
+          "negation added": {
+            "n": 49,
+            "recall": 1.0
+          },
+          "sentence deleted": {
+            "n": 39,
+            "recall": 0.9743589743589743
+          },
+          "number changed": {
+            "n": 14,
+            "recall": 1.0
+          }
+        }
+      },
+      "cosine only (no text checks)": {
+        "n_units": 554,
+        "accuracy": 0.7509025270758123,
+        "macro_f1": 0.7921518689526573,
+        "per_class": {
+          "unchanged": {
+            "precision": 0.6466666666666666,
+            "recall": 1.0,
+            "f1": 0.7854251012145749,
+            "support": 194
+          },
+          "modified": {
+            "precision": 0.9354838709677419,
+            "recall": 0.435,
+            "f1": 0.5938566552901025,
+            "support": 200
+          },
+          "added": {
+            "precision": 0.9041095890410958,
+            "recall": 0.9166666666666666,
+            "f1": 0.9103448275862068,
+            "support": 72
+          },
+          "removed": {
+            "precision": 0.8734177215189873,
+            "recall": 0.8846153846153846,
+            "f1": 0.8789808917197452,
+            "support": 78
+          }
+        },
+        "pairing_accuracy": 0.9720812182741116,
+        "recall_by_edit": {
+          "half rewritten": {
+            "n": 47,
+            "recall": 0.851063829787234
+          },
+          "sentence inserted": {
+            "n": 51,
+            "recall": 0.5882352941176471
+          },
+          "negation added": {
+            "n": 49,
+            "recall": 0.0
+          },
+          "sentence deleted": {
+            "n": 39,
+            "recall": 0.41025641025641024
+          },
+          "number changed": {
+            "n": 14,
+            "recall": 0.07142857142857142
+          }
+        }
+      },
+      "word counts instead of embeddings": {
+        "n_units": 576,
+        "accuracy": 0.8836805555555556,
+        "macro_f1": 0.887137899249278,
+        "per_class": {
+          "unchanged": {
+            "precision": 0.9847715736040609,
+            "recall": 1.0,
+            "f1": 0.9923273657289001,
+            "support": 194
+          },
+          "modified": {
+            "precision": 1.0,
+            "recall": 0.84,
+            "f1": 0.9130434782608696,
+            "support": 200
+          },
+          "added": {
+            "precision": 0.7128712871287128,
+            "recall": 1.0,
+            "f1": 0.8323699421965318,
+            "support": 72
+          },
+          "removed": {
+            "precision": 0.7009345794392523,
+            "recall": 0.9615384615384616,
+            "f1": 0.8108108108108106,
+            "support": 78
+          }
+        },
+        "pairing_accuracy": 0.9187817258883249,
+        "recall_by_edit": {
+          "half rewritten": {
+            "n": 47,
+            "recall": 0.3829787234042553
+          },
+          "sentence inserted": {
+            "n": 51,
+            "recall": 0.9411764705882353
+          },
+          "negation added": {
+            "n": 49,
+            "recall": 1.0
+          },
+          "sentence deleted": {
+            "n": 39,
+            "recall": 1.0
+          },
+          "number changed": {
+            "n": 14,
+            "recall": 1.0
+          }
+        }
+      }
+    },
+    "dev_sweep": [
+      {
+        "modified_threshold": 0.6,
+        "macro_f1": 0.8989128916094609
+      },
+      {
+        "modified_threshold": 0.65,
+        "macro_f1": 0.925596734154479
+      },
+      {
+        "modified_threshold": 0.7,
+        "macro_f1": 0.9402009911649756
+      },
+      {
+        "modified_threshold": 0.75,
+        "macro_f1": 0.9234752477650716
+      },
+      {
+        "modified_threshold": 0.8,
+        "macro_f1": 0.8846912992454641
+      },
+      {
+        "modified_threshold": 0.85,
+        "macro_f1": 0.834852427110921
+      },
+      {
+        "modified_threshold": 0.9,
+        "macro_f1": 0.7967512277241551
+      }
+    ],
+    "configured_threshold": 0.7
+  },
+  "documents": {
+    "boundaries": {
+      "n_filings": 150,
+      "n_with_links": 106,
+      "n_ok": 105,
+      "rate": 0.9905660377358491,
+      "mean_precision": 0.9982397702020431,
+      "mean_recall": 0.9925137082991127,
+      "misses": [
+        {
+          "ticker": "GS",
+          "fiscal_year": 2021,
+          "overlap": [
+            1.0,
+            0.7123280769812081
+          ]
+        }
+      ]
+    },
+    "printed_financials": {
+      "n_checks": 939,
+      "n_match": 901,
+      "rate": 0.9595314164004259,
+      "by_metric": {
+        "gross_profit": {
+          "match": 45,
+          "n": 45
+        },
+        "inventory": {
+          "match": 41,
+          "n": 41
+        },
+        "net_income": {
+          "match": 115,
+          "n": 129
+        },
+        "operating_cash_flow": {
+          "match": 120,
+          "n": 129
+        },
+        "operating_income": {
+          "match": 64,
+          "n": 65
+        },
+        "revenue": {
+          "match": 116,
+          "n": 125
+        },
+        "rnd_expense": {
+          "match": 50,
+          "n": 55
+        },
+        "stockholders_equity": {
+          "match": 114,
+          "n": 114
+        },
+        "total_assets": {
+          "match": 124,
+          "n": 124
+        },
+        "total_liabilities": {
+          "match": 112,
+          "n": 112
+        }
+      },
+      "misses": [
+        {
+          "ticker": "BNY",
+          "fiscal_year": 2021,
+          "metric": "net_income",
+          "stored": 3759000000.0,
+          "printed": 3771.0,
+          "tag": "NetIncomeLoss"
+        },
+        {
+          "ticker": "BNY",
+          "fiscal_year": 2024,
+          "metric": "net_income",
+          "stored": 4530000000.0,
+          "printed": 4543.0,
+          "tag": "NetIncomeLoss"
+        },
+        {
+          "ticker": "BNY",
+          "fiscal_year": 2025,
+          "metric": "net_income",
+          "stored": 5549000000.0,
+          "printed": 5583.0,
+          "tag": "NetIncomeLoss"
+        },
+        {
+          "ticker": "COF",
+          "fiscal_year": 2021,
+          "metric": "operating_cash_flow",
+          "stored": 12310000000.0,
+          "printed": 9227.0,
+          "tag": "NetCashProvidedByUsedInOperatingActivities"
+        },
+        {
+          "ticker": "COF",
+          "fiscal_year": 2022,
+          "metric": "operating_cash_flow",
+          "stored": 13809000000.0,
+          "printed": 1681.0,
+          "tag": "NetCashProvidedByUsedInOperatingActivities"
+        },
+        {
+          "ticker": "COF",
+          "fiscal_year": 2023,
+          "metric": "operating_cash_flow",
+          "stored": 20575000000.0,
+          "printed": 3574.0,
+          "tag": "NetCashProvidedByUsedInOperatingActivities"
+        },
+        {
+          "ticker": "COF",
+          "fiscal_year": 2024,
+          "metric": "operating_cash_flow",
+          "stored": 18159000000.0,
+          "printed": 1540.0,
+          "tag": "NetCashProvidedByUsedInOperatingActivities"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2022,
+          "metric": "net_income",
+          "stored": 11812000000.0,
+          "printed": 2815.0,
+          "tag": "NetIncomeLoss"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2022,
+          "metric": "revenue",
+          "stored": 51557000000.0,
+          "printed": 13102.0,
+          "tag": "RevenueFromContractWithCustomerExcludingAssessedTax"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2022,
+          "metric": "rnd_expense",
+          "stored": 6774000000.0,
+          "printed": 1682.0,
+          "tag": "ResearchAndDevelopmentExpense"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2023,
+          "metric": "net_income",
+          "stored": 12613000000.0,
+          "printed": 3958.0,
+          "tag": "NetIncomeLoss"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2023,
+          "metric": "revenue",
+          "stored": 56998000000.0,
+          "printed": 15203.0,
+          "tag": "RevenueFromContractWithCustomerExcludingAssessedTax"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2023,
+          "metric": "rnd_expense",
+          "stored": 7551000000.0,
+          "printed": 1953.0,
+          "tag": "ResearchAndDevelopmentExpense"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2024,
+          "metric": "net_income",
+          "stored": 10320000000.0,
+          "printed": 2162.0,
+          "tag": "NetIncomeLoss"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2024,
+          "metric": "revenue",
+          "stored": 53803000000.0,
+          "printed": 13642.0,
+          "tag": "RevenueFromContractWithCustomerExcludingAssessedTax"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2024,
+          "metric": "rnd_expense",
+          "stored": 7983000000.0,
+          "printed": 2179.0,
+          "tag": "ResearchAndDevelopmentExpense"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2025,
+          "metric": "net_income",
+          "stored": 10180000000.0,
+          "printed": 2550.0,
+          "tag": "NetIncomeLoss"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2025,
+          "metric": "revenue",
+          "stored": 56654000000.0,
+          "printed": 14673.0,
+          "tag": "RevenueFromContractWithCustomerExcludingAssessedTax"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2025,
+          "metric": "rnd_expense",
+          "stored": 9300000000.0,
+          "printed": 2380.0,
+          "tag": "ResearchAndDevelopmentExpense"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2026,
+          "metric": "net_income",
+          "stored": 13267000000.0,
+          "printed": 3859.0,
+          "tag": "NetIncomeLoss"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2026,
+          "metric": "revenue",
+          "stored": 63325000000.0,
+          "printed": 17252.0,
+          "tag": "RevenueFromContractWithCustomerExcludingAssessedTax"
+        },
+        {
+          "ticker": "CSCO",
+          "fiscal_year": 2026,
+          "metric": "rnd_expense",
+          "stored": 9563000000.0,
+          "printed": 2431.0,
+          "tag": "ResearchAndDevelopmentExpense"
+        },
+        {
+          "ticker": "INTC",
+          "fiscal_year": 2023,
+          "metric": "operating_income",
+          "stored": 93000000.0,
+          "printed": 2334.0,
+          "tag": "OperatingIncomeLoss"
+        },
+        {
+          "ticker": "MTB",
+          "fiscal_year": 2023,
+          "metric": "net_income",
+          "stored": 2741000000.0,
+          "printed": 1992.0,
+          "tag": "NetIncomeLoss"
+        },
+        {
+          "ticker": "MTB",
+          "fiscal_year": 2024,
+          "metric": "net_income",
+          "stored": 2588000000.0,
+          "printed": 2741.0,
+          "tag": "NetIncomeLoss"
+        },
+        {
+          "ticker": "MTB",
+          "fiscal_year": 2025,
+          "metric": "net_income",
+          "stored": 2851000000.0,
+          "printed": 2588.0,
+          "tag": "NetIncomeLoss"
+        },
+        {
+          "ticker": "PNC",
+          "fiscal_year": 2021,
+          "metric": "operating_cash_flow",
+          "stored": 7214000000.0,
+          "printed": 3797.0,
+          "tag": "NetCashProvidedByUsedInOperatingActivities"
+        },
+        {
+          "ticker": "PNC",
+          "fiscal_year": 2022,
+          "metric": "operating_cash_flow",
+          "stored": 9083000000.0,
+          "printed": 3833.0,
+          "tag": "NetCashProvidedByUsedInOperatingActivities"
+        },
+        {
+          "ticker": "PNC",
+          "fiscal_year": 2023,
+          "metric": "operating_cash_flow",
+          "stored": 10111000000.0,
+          "printed": 3678.0,
+          "tag": "NetCashProvidedByUsedInOperatingActivities"
+        },
+        {
+          "ticker": "PNC",
+          "fiscal_year": 2024,
+          "metric": "operating_cash_flow",
+          "stored": 7880000000.0,
+          "printed": 4108.0,
+          "tag": "NetCashProvidedByUsedInOperatingActivities"
+        },
+        {
+          "ticker": "PNC",
+          "fiscal_year": 2025,
+          "metric": "operating_cash_flow",
+          "stored": 4384000000.0,
+          "printed": 4217.0,
+          "tag": "NetCashProvidedByUsedInOperatingActivities"
+        },
+        {
+          "ticker": "SCHW",
+          "fiscal_year": 2021,
+          "metric": "net_income",
+          "stored": 5855000000.0,
+          "printed": 3299.0,
+          "tag": "NetIncomeLoss"
+        },
+        {
+          "ticker": "SCHW",
+          "fiscal_year": 2021,
+          "metric": "revenue",
+          "stored": 18520000000.0,
+          "printed": 11691.0,
+          "tag": "Revenues"
+        },
+        {
+          "ticker": "SCHW",
+          "fiscal_year": 2022,
+          "metric": "net_income",
+          "stored": 7183000000.0,
+          "printed": 5855.0,
+          "tag": "NetIncomeLoss"
+        },
+        {
+          "ticker": "SCHW",
+          "fiscal_year": 2022,
+          "metric": "revenue",
+          "stored": 20762000000.0,
+          "printed": 18520.0,
+          "tag": "Revenues"
+        },
+        {
+          "ticker": "SCHW",
+          "fiscal_year": 2023,
+          "metric": "net_income",
+          "stored": 5067000000.0,
+          "printed": 7183.0,
+          "tag": "NetIncomeLoss"
+        },
+        {
+          "ticker": "SCHW",
+          "fiscal_year": 2023,
+          "metric": "revenue",
+          "stored": 18837000000.0,
+          "printed": 20762.0,
+          "tag": "Revenues"
+        },
+        {
+          "ticker": "USB",
+          "fiscal_year": 2021,
+          "metric": "revenue",
+          "stored": 22721000000.0,
+          "printed": 22827.0,
+          "tag": "InterestIncomeExpenseNet+NoninterestIncome"
+        }
+      ]
+    }
+  },
   "cost": {
-    "units_total": 4167,
-    "units_unchanged": 1570,
-    "pct_filtered_before_llm": 0.3767698584113271,
+    "units_total": 4138,
+    "units_unchanged": 1371,
+    "pct_filtered_before_llm": 0.3313194780086999,
     "llm": {
       "status": "not_measured",
       "reason": "no LLM labels yet"
@@ -71,22 +677,19 @@
   "throughput": {
     "stages": {
       "detect": {
-        "runs": 4,
-        "items": 244,
-        "seconds": 753.1678321361542,
-        "items_per_hour": 1166.2739199955727
+        "items": 118,
+        "seconds": 264.1054599285126,
+        "items_per_hour": 1608.4483831382502
       },
       "ingest": {
-        "runs": 5,
-        "items": 150,
-        "seconds": 101.45508575439453,
-        "items_per_hour": 5322.5522997166245
+        "items": 135,
+        "seconds": 79.58923387527466,
+        "items_per_hour": 6106.3535397465575
       },
       "parse": {
-        "runs": 7,
-        "items": 460,
-        "seconds": 611.7659935951233,
-        "items_per_hour": 2706.9173790917966
+        "items": 150,
+        "seconds": 73.30853700637817,
+        "items_per_hour": 7366.1270849398825
       }
     },
     "filing_to_alert_hours_median": 0.46970156225893234,

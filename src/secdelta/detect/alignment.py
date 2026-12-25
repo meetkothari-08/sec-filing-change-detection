@@ -10,7 +10,9 @@ Steps (see docs/decisions/0005):
    similarity >= `modified_threshold`. Greedy matching handles reordering naturally:
    position plays no role, only content.
 3. **Label.** A matched pair is `unchanged` only if cosine >= `unchanged_threshold` AND
-   the word-level text ratio >= `unchanged_min_fuzzy` AND no number or negation word
+   the word-level text ratio >= `unchanged_min_fuzzy` AND no run of more than
+   `unchanged_max_edit_words` words was changed (in a long risk factor, a whole new
+   sentence barely moves the ratio) AND no number or negation word
    ("not", "no", "never", ...) was added or removed. Embeddings and even the text ratio
    can score "could disrupt" vs "could not disrupt" as near-identical, but the meaning
    flipped. Otherwise `modified`. Unmatched current units are `added`;
@@ -24,6 +26,7 @@ import difflib
 import hashlib
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Literal
 
 import numpy as np
@@ -52,7 +55,7 @@ def alignment_version(settings: AlignmentSettings, embedder_name: str) -> str:
     raw = (
         f"{embedder_name}|{settings.unchanged_threshold}|{settings.modified_threshold}"
         f"|{settings.unchanged_min_fuzzy}|{sorted(settings.name_aliases.items())}"
-        "|critical-words-v1|pct-changed-v2"
+        "|{settings.unchanged_max_edit_words}|critical-words-v1|pct-changed-v2"
     )
     return hashlib.sha256(raw.encode()).hexdigest()[:12]
 
@@ -92,10 +95,11 @@ def align_units(
         for row, col in _greedy_pairs(sims, settings.modified_threshold):
             j, i = c_idx[row], p_idx[col]
             sim = float(sims[row, col])
-            fuzzy = word_ratio(prior[i], current[j])
+            fuzzy, longest_edit = compare_words(prior[i], current[j])
             unchanged = (
                 sim >= settings.unchanged_threshold
                 and fuzzy >= settings.unchanged_min_fuzzy
+                and longest_edit <= settings.unchanged_max_edit_words
                 and not critical_words_changed(prior[i], current[j])
             )
             changes.append(UnitChange("unchanged" if unchanged else "modified", j, i, sim, fuzzy))
@@ -115,7 +119,18 @@ def similarity_matrix(current: list[str], prior: list[str], embedder: Embedder) 
 
 def word_ratio(a: str, b: str) -> float:
     """difflib ratio over words (not characters): fast enough for long paragraphs."""
-    return difflib.SequenceMatcher(None, a.split(), b.split(), autojunk=False).ratio()
+    return compare_words(a, b)[0]
+
+
+@lru_cache(maxsize=4096)
+def compare_words(a: str, b: str) -> tuple[float, int]:
+    """(similarity ratio, length in words of the longest single edit)."""
+    matcher = difflib.SequenceMatcher(None, a.split(), b.split(), autojunk=False)
+    longest = max(
+        (max(i2 - i1, j2 - j1) for op, i1, i2, j1, j2 in matcher.get_opcodes() if op != "equal"),
+        default=0,
+    )
+    return matcher.ratio(), longest
 
 
 def critical_words_changed(a: str, b: str) -> bool:
