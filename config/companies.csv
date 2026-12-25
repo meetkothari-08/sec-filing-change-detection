@@ -25,7 +25,7 @@ PNC,PNC Financial Services Group Inc.,banks,regional_banks
 TFC,Truist Financial Corp.,banks,regional_banks
 COF,Capital One Financial Corp.,banks,consumer_finance
 SCHW,Charles Schwab Corp.,banks,brokerage
-BK,Bank of New York Mellon Corp.,banks,custody_banks
+BNY,Bank of New York Mellon Corp.,banks,custody_banks
 STT,State Street Corp.,banks,custody_banks
 MTB,M&T Bank Corp.,banks,regional_banks
 FITB,Fifth Third Bancorp,banks,regional_banks

@@ -15,6 +15,7 @@ listed under `files`. `pages_to_fetch` picks the pages that overlap our date win
 each page has the same column layout as `recent`.
 """
 
+import re
 from collections.abc import Iterable, Sequence
 from datetime import date
 from typing import Any
@@ -98,6 +99,22 @@ def window_start(today: date, years_back: int) -> date:
 
 def accession_no_dashes(accession: str) -> str:
     return accession.replace("-", "")
+
+
+def find_annual_report(items: list[dict[str, Any]], primary_doc: str | None) -> str | None:
+    """Pick Exhibit 13 from a filing's index.json: the largest HTML file besides the 10-K.
+
+    File names follow no standard (`dex13.htm`, `_d2.htm`), but the annual report is always
+    far larger than any other exhibit. `R12.htm`-style files are XBRL viewer pages.
+    """
+    candidates = [
+        (int(item.get("size") or 0), item["name"])
+        for item in items
+        if item["name"].lower().endswith((".htm", ".html"))
+        and item["name"] != primary_doc
+        and not re.fullmatch(r"R\d+\.htm", item["name"])
+    ]
+    return max(candidates)[1] if candidates else None
 
 
 def _split_items(value: str | None) -> list[str]:

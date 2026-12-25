@@ -1,6 +1,8 @@
 import pytest
 
+from secdelta.config import ParseSettings
 from secdelta.parse.html import Block, html_to_blocks
+from secdelta.parse.pipeline import extract_filing
 from secdelta.parse.sections import extract_section
 from secdelta.parse.units import split_units
 from tests.filing_builder import CURRENT_RISKS, GROUP_A, PRIOR_RISKS, R_ECONOMY, build_10k
@@ -183,3 +185,55 @@ def test_plural_part_page_footer_is_dropped():
     assert html_to_blocks("<p>Parts I and II</p><p>Real text here.</p>") == [
         Block("Real text here.")
     ]
+
+
+# ---- lessons from real filings -------------------------------------------------------
+
+
+def test_normal_weight_span_inside_bold_paragraph_is_not_bold():
+    html = (
+        '<p style="font-weight:bold">We may have excessive outages and data losses.'
+        '<span style="font-weight:normal"> Our user traffic keeps growing.</span></p>'
+    )
+    [block] = html_to_blocks(html)
+    assert not block.emphasized
+    assert block.lead == "We may have excessive outages and data losses."
+
+
+def test_heading_marked_only_by_font_size_is_emphasized():
+    body = (
+        '<div><span style="font-size:9pt">' + "Body text of the risk factor. " * 5 + "</span></div>"
+    )
+    html = '<div><span style="font-size:12pt">We face strong competition.</span></div>' + body
+    assert [b.emphasized for b in html_to_blocks(html)] == [True, False]
+
+
+def test_section_title_that_is_only_a_page_header_is_kept_once():
+    page = "<p>Risk Factors</p><p>Paragraph {} of the section.</p>"
+    texts = [b.text for b in html_to_blocks("".join(page.format(i) for i in range(6)))]
+    assert texts.count("Risk Factors") == 1
+    assert texts[0] == "Risk Factors"
+
+
+def test_group_label_above_bold_lead_in_is_not_a_unit():
+    lead = "Outages could disrupt our online services."
+    blocks = [Block("OPERATIONAL RISKS", True), Block(f"{lead} Details.", lead=lead)] * 3
+    units = split_units(blocks)
+    assert [u.heading for u in units] == [lead] * 3
+    assert {u.group for u in units} == {"OPERATIONAL RISKS"}
+
+
+def test_exhibit_13_is_used_when_the_10k_only_points_to_it(tmp_path):
+    wrapper = tmp_path / "10k.htm"
+    wrapper.write_text(
+        "<p>Item 1A. Risk Factors</p><p>Incorporated by reference to the Annual Report.</p>"
+        "<p>Item 1B. Unresolved Staff Comments</p>"
+    )
+    report = tmp_path / "ex13.htm"
+    risks = "".join(
+        f"<p><b>Risk number {i} could hurt us.</b></p><p>{'text ' * 200}</p>" for i in range(4)
+    )
+    report.write_text(f"<p>Risk Factors</p>{risks}<p>Critical Accounting Policies</p><p>Other.</p>")
+    [(result, units)] = extract_filing([str(wrapper), str(report)], ["1A"], ParseSettings())
+    assert (result.status, result.method) == ("ok", "exhibit13_title_fallback")
+    assert len(units) == 4

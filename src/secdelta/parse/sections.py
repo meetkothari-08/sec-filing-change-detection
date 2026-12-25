@@ -82,7 +82,13 @@ MAJOR_TITLES = _p(
     r"^(unresolved staff comments|properties|legal proceedings|cybersecurity|"
     r"management.{0,3}s discussion|selected financial data|market for|"
     r"quantitative and qualitative|financial statements|controls and procedures|"
-    r"supervision and regulation|forward.looking statements|executive officers)"
+    r"supervision and regulation|forward.looking statements|executive officers|"
+    r"sustainability and other esg|human capital resources|managing global risk|"
+    r"critical accounting|controls over financial|management.{0,3}s report|"
+    r"consolidated (statement|balance)|report of independent|"
+    r"recent accounting developments|supplemental information|managing committee|"
+    r"information about our executive|sales and marketing$|sustainability$|"
+    r"climate change and net zero|market for our common)"
 )
 
 

@@ -10,7 +10,8 @@ with_prior as (
     select
         *,
         lag(value) over w as prior_value,
-        lag(fiscal_year) over w as prior_year
+        lag(fiscal_year) over w as prior_year,
+        lag(source_tag) over w as prior_tag
     from metrics
     window w as (partition by cik, metric order by fiscal_year)
 ),
@@ -18,8 +19,13 @@ with_prior as (
 with_yoy as (
     select
         *,
+        -- No YoY when the company switched tags: the two values may be defined differently.
+        -- inventory_minus_revenue_growth is already a change, so it gets no YoY either.
         case
-            when prior_year = fiscal_year - 1 and prior_value is not null and prior_value <> 0
+            when prior_year = fiscal_year - 1
+                and prior_value <> 0
+                and prior_tag = source_tag
+                and metric <> 'inventory_minus_revenue_growth'
                 then (value - prior_value) / abs(prior_value)
         end as yoy_pct
     from with_prior
@@ -65,6 +71,7 @@ select
     fiscal_year,
     'FY' as fiscal_period,
     metric,
+    source_tag,
     is_derived,
     value,
     prior_value,

@@ -59,7 +59,7 @@ def test_higher_priority_tag_wins_over_lower():
         },
     }
     [revenue] = normalize_company_facts(payload, TAG_MAP)
-    assert revenue.value == 9.0
+    assert revenue.value == 10.0  # the total, not just revenue from contracts
     assert revenue.n_candidates == 2
 
 
@@ -81,3 +81,39 @@ def test_duration_metric_needs_about_one_year():
         },
     }
     assert normalize_company_facts(payload, TAG_MAP) == []
+
+
+def _payload(**tags):
+    return {
+        "cik": 1,
+        "facts": {"us-gaap": {tag: {"units": {"USD": obs}} for tag, obs in tags.items()}},
+    }
+
+
+def test_bank_revenue_is_net_interest_plus_noninterest_income():
+    def year(value):
+        return [fact(value, "2024-12-31", "a", "2025-02-01", 2024, "2024-01-01")]
+
+    payload = _payload(
+        InterestIncomeExpenseNet=year(30.0),
+        NoninterestIncome=year(8.0),
+        RevenueFromContractWithCustomerExcludingAssessedTax=year(5.0),
+    )
+    revenue = by_key(normalize_company_facts(payload, TAG_MAP))[("revenue", 2024)]
+    assert revenue.value == 38.0
+
+
+def test_year_end_balance_wins_over_other_dates_in_the_year():
+    def balance(value, end):
+        return fact(value, end, "a", "2019-02-01", 2018)
+
+    payload = _payload(
+        Assets=[
+            balance(1.0, "2018-03-31"),
+            balance(2.0, "2018-07-28"),
+            balance(3.0, "2018-07-29"),  # opening balance under a new accounting rule
+        ],
+        NetIncomeLoss=[fact(9.0, "2018-07-28", "a", "2019-02-01", 2018, "2017-07-30")],
+    )
+    facts = normalize_company_facts(payload, TAG_MAP)
+    assert [f.value for f in facts if f.metric == "total_assets"] == [2.0]

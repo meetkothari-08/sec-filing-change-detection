@@ -1,8 +1,8 @@
 """Silver -> change tables: align each 10-K with the company's previous 10-K, score
 sections, and (optionally) label the changed units with the LLM.
 
-Incremental: a filing pair is re-aligned only when its alignment version (embedder +
-thresholds) changed; a change is sent to the LLM only if it has no label yet, and the
+Incremental: a filing pair is re-aligned only when its alignment version (embedder,
+thresholds, parser) changed; a change is sent to the LLM only if it has no label yet, and the
 LLM cache makes even that free when the same text was seen before.
 
 Only sections with extraction status 'ok' are compared: comparing a badly extracted
@@ -24,7 +24,7 @@ from secdelta.detect.alignment import (
     apply_aliases,
 )
 from secdelta.detect.classifier import ChangeClassifier, ClassificationError, estimate_cost_usd
-from secdelta.detect.embeddings import Embedder
+from secdelta.detect.embeddings import CachingEmbedder, Embedder
 from secdelta.detect.scoring import score_section
 from secdelta.llm.provider import LLMRefusalError
 from secdelta.storage.silver import record_run, replace_rows
@@ -32,19 +32,21 @@ from secdelta.storage.warehouse import Warehouse
 
 logger = logging.getLogger(__name__)
 
+# LAG runs over every filing, including failed extractions: if last year's section failed,
+# the pair is skipped rather than silently compared with the year before that.
 PAIRS_SQL = """
-WITH parsed AS (
-    SELECT s.accession, s.section, f.cik, f.filing_date
+WITH ordered AS (
+    SELECT s.accession, s.section, s.status,
+           LAG(s.accession) OVER w AS prior_accession,
+           LAG(s.status) OVER w AS prior_status
     FROM silver_sections s
     JOIN filing_index f USING (accession)
-    WHERE s.status = 'ok' AND NOT f.is_amendment
+    WHERE NOT f.is_amendment
+    WINDOW w AS (PARTITION BY f.cik, s.section ORDER BY f.filing_date)
 )
-SELECT accession, prior_accession, section FROM (
-    SELECT accession, section,
-           LAG(accession) OVER (PARTITION BY cik, section ORDER BY filing_date) AS prior_accession
-    FROM parsed
-)
-WHERE prior_accession IS NOT NULL
+SELECT accession, prior_accession, section
+FROM ordered
+WHERE status = 'ok' AND prior_status = 'ok'
 ORDER BY accession, section
 """
 
@@ -75,10 +77,14 @@ class ChangeDetector:
     ) -> None:
         self.con = warehouse.con
         self.settings = settings
-        self.embedder = embedder
+        self.embedder = CachingEmbedder(embedder)
         self.classifier = classifier
         self.now = now
-        self.version = alignment_version(settings.alignment, embedder.name)
+        # Re-parsing can change the units, so the parser version is part of the key.
+        self.version = (
+            f"{alignment_version(settings.alignment, embedder.name)}"
+            f"-p{settings.parse.parser_version}"
+        )
         self.summary = DetectSummary()
 
     def run(self) -> DetectSummary:

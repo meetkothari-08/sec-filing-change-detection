@@ -15,7 +15,7 @@ companies reorder risks, reword them, and occasionally split or merge them.
 
 ## Choice
 - Normalize text (lowercase words only) and match identical units first. This is cheap
-  and covers most units.
+  but covers fewer units than expected (see the full run below).
 - Embed the rest (sentence-transformers locally; a hashing embedder for tests and
   ablations), then pair greedily from highest similarity down while sim >= 0.75.
 - "Unchanged" needs cosine >= 0.97 **and** word-level difflib ratio >= 0.95, because
@@ -34,6 +34,14 @@ companies reorder risks, reword them, and occasionally split or merge them.
 - JPMorgan restyled its name from "JPMorgan Chase" to "JPMorganChase" in the FY2024 10-K,
   which made 40 of 44 units look modified. `alignment.name_aliases` in the config maps the
   old name to the new one for comparison only; the stored text is unchanged.
+
+## Revised after the first full run (30 companies, 118 comparisons)
+- Exact matches were expected to cover most units. They did not: 37.7% were unchanged and
+  2,120 of 4,167 were modified, many of them by small edits. The LLM filter saves less than planned.
+- Pairs are built from consecutive filings. If last year's extraction failed, the pair is
+  skipped instead of silently comparing against the year before.
+- The parser version is now part of `alignment_version`. Before that, a parser fix changed
+  the units but left the old comparisons in place.
 
 ## Result
 - Unit tests: reordering, rewording, added/removed, the "not" trap, greedy one-to-one.

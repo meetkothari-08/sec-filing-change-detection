@@ -50,7 +50,7 @@ Full spec, architecture, data model and week-by-week plan: @docs/PROJECT_SPEC.md
 
 ## Current status
 
-All milestones are built and tested. First live run (2026-12-24): AAPL and JPM, 5 10-Ks each, embeddings only. The other companies and the LLM step have not been run yet.
+All milestones are built and tested. Full live run on 2026-12-24: 30 companies, 5 10-Ks each, embeddings only. The LLM step has not been run yet.
 
 - [x] Week 1: repo setup + ingestion
 - [x] Week 2: parsing (Item 1A extraction, risk units, XBRL normalization, 8-K items, silver tables)
@@ -60,6 +60,7 @@ All milestones are built and tested. First live run (2026-12-24): AAPL and JPM, 
 - [x] Week 6: alerts, digest, Dagster schedule, Streamlit dashboard
 - [x] Stretch (partial): 8-K events, combined alerts, Docker Compose, CI
 - [x] First live run on AAPL + JPM (`detect --no-llm`)
-- [ ] Live run on the full MVP universe; LLM labels (needs `ANTHROPIC_API_KEY`)
+- [x] Live run on the full MVP universe (`detect --no-llm`)
+- [ ] LLM labels (needs `ANTHROPIC_API_KEY`)
 - [ ] Hand-label ~100 filing pairs and financial spot checks, then run the eval
 - [ ] Later: S&P 500 scale, 10-Qs, many-to-one unit matching

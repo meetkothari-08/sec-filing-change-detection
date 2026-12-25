@@ -6,9 +6,9 @@ A data pipeline that ingests SEC filings daily, detects **what changed** versus 
 
 **Pitch:** "A pipeline that ingests SEC filings daily, detects what changed versus each company's prior filing in both text and financials, and gives analysts a ranked feed of material changes instead of 300-page documents."
 
-**Purpose:** portfolio project for Summer 2027 data internships (Data Analyst/BA, Data Engineer, AI/ML). It must look and behave like an industry system: real data, layered architecture, tests, orchestration, and a measured evaluation.
+**Goal:** build it like a production data system: real data, layered architecture, tests, orchestration, and a measured evaluation.
 
-**Explicitly out of scope:** any chatbot, "chat with a filing", or RAG Q&A feature. The owner already has a RAG project, and this one must show different skills (longitudinal change detection, structured financial data modeling, event detection, analytics engineering).
+**Out of scope:** chatbots, "chat with a filing" and RAG Q&A. The focus is change over time: longitudinal text comparison, structured financial data modeling, event detection and analytics engineering.
 
 ## 2. Users and questions answered
 
@@ -28,7 +28,7 @@ A data pipeline that ingests SEC filings daily, detects **what changed** versus 
 - **8-K item codes** (from filing metadata / document), e.g. 1.01 material agreement, 2.02 results of operations, 5.02 officer/director departure or appointment, 4.02 non-reliance on prior financials.
 
 **Mandatory access rules (SEC fair-access policy):**
-- Every request sends a descriptive `User-Agent` header with name and email, read from config (`SEC_USER_AGENT`), e.g. `"Meet Kothari meet@example.com"`.
+- Every request sends a descriptive `User-Agent` header with name and email, read from config (`SEC_USER_AGENT`), e.g. `"Your Name you@example.com"`.
 - Stay under 10 requests/second globally (target ≤ 8). Use a shared rate limiter, retries with exponential backoff on 429/5xx, and caching so nothing is downloaded twice.
 
 **Key 10-K sections:**
@@ -137,7 +137,7 @@ High-priority alert when signals coincide for a company within a window, e.g. ne
   - Throughput: filings per hour, filing-to-alert latency
 - **Ablations**: embeddings-only vs embeddings + LLM; threshold sweeps.
 - Results written to `eval/results/` as a markdown table + JSON, reproducible with one command.
-- **Never invent or estimate metrics.** Resume numbers come only from these measured results.
+- **Never invent or estimate metrics.** Reported numbers come only from these measured results.
 
 ## 9. Tech stack
 
@@ -209,4 +209,4 @@ sec-change-detection/
 4. LLM reliability: structured output, verbatim evidence, no invented changes
 5. Cost and scale: filter before LLM, caching, incremental processing
 
-Each of these is an interview story; keep short decision records (problem, options, choice, result).
+Each has a short decision record: problem, options, choice, result.

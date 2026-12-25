@@ -1,6 +1,6 @@
 # 0003: Section extraction from messy 10-K HTML
 
-**Status:** accepted (Week 2)
+**Status:** accepted (Week 2), revised after the first full run
 
 ## Problem
 Item 1A has to be found in HTML that differs a lot between companies: inline XBRL,
@@ -27,9 +27,30 @@ contents that repeats every item heading. Some banks use a cross-reference index
 - Status `ok` / `low_confidence` / `cross_reference` / `not_found` plus a confidence
   score. Only `ok` sections go on to change detection; nothing is silently empty.
 
+## Revised after the first full run (30 companies, 150 10-Ks)
+The first version extracted 134 of 150 sections (89.3%). What the failures taught:
+
+- **The risk factors are not always in the 10-K.** BNY, U.S. Bancorp and Wells Fargo file a
+  short 10-K that points to their annual report, attached as Exhibit 13. For the tickers in
+  `ingest.exhibit13_tickers`, ingestion now also downloads the exhibit, found as the largest
+  other HTML file in the filing's `index.json`. The parser reads it only when the 10-K
+  itself has no usable section.
+- **Bold is inherited, but can be switched off.** Microsoft and Oracle put a
+  `font-weight:normal` span inside a bold paragraph. Checking for *any* bold ancestor made
+  the whole paragraph a heading, so the closest element that sets the property now wins.
+- **Some headings are only larger.** Intel uses size and color, not bold. Short text at
+  least 1.2x the body font size now counts as emphasized.
+- **A page header can be the only title.** Intel FY2025 prints "Risk Factors" only as a
+  running header, which the repeated-line filter removed. The first one in a run of pages
+  is now kept.
+- **The title fallback ran too far.** Citi has no "Item 1B" heading after its risk factors,
+  so the section swallowed the chapters behind it. The list of end titles was extended by
+  checking where each fallback section stopped.
+
 ## Result
-- Unit tests cover the TOC, split title blocks, the cross-reference fallback and
-  not-found cases on synthetic HTML.
-- The extraction success rate on real filings is computed by `secdelta parse` and
-  `eval/run_eval.py` (per sector and method). **Not measured yet: needs the first live
-  ingest.**
+- 149 of 150 sections extracted (99.3%). The remaining one is U.S. Bancorp FY2022, where
+  the title and first paragraph share one text block. It is stored as `low_confidence` and
+  left out of change detection.
+- This measures whether a section was found and is long enough, not whether its boundaries
+  are exact. The parser was also tuned on these same filings, so expect a lower rate on
+  companies it has not seen.

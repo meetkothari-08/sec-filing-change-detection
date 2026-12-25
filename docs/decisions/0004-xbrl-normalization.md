@@ -24,6 +24,21 @@ switch tags over time (e.g. `SalesRevenueNet` -> `RevenueFromContractWithCustome
   computed against the company's own earlier years (window ends at the previous year, so
   a year is never compared with itself) and against sector peers in the same year.
 
+## Revised after the first full run (30 companies)
+The two-company run looked fine. With 30 companies, the dbt `unique` test failed on 21 rows
+and some ratios were impossible (Capital One's net margin was 175%).
+
+- **Several dates in one year.** Filings also carry mid-year balances and opening balances
+  dated a day after year end, when a new accounting rule starts. Only the value at the
+  fiscal year end is kept.
+- **Bank revenue.** `RevenueFromContractWithCustomer...` covers only customer fees at a
+  bank. Revenue is now net interest income + noninterest income whenever both are reported;
+  this equals the total revenue the banks tag themselves, where they tag it. `Revenues` now
+  also outranks the contract tag for everyone, because it is the total.
+- **Tag switches are not growth.** AMD's debt "grew" 2,466x because the value moved from one
+  debt tag to another. YoY is now empty in a year where the source tag changed. The cost is
+  a missing data point, for example when companies adopted the 2018 revenue rules.
+
 ## Result
 - Unit tests: priority order, restatement handling, comparative duplicates, the `fy` trap,
   duration filter.

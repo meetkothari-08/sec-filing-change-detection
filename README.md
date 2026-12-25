@@ -5,7 +5,19 @@ company's prior filing (risk-factor text, XBRL financials, 8-K events), classifi
 material each change is, and serves a ranked feed of changes through a DuckDB/dbt
 warehouse, a Streamlit dashboard and a watchlist digest.
 
-Full spec: [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md) · Design decisions: [docs/decisions/](docs/decisions/)
+A 10-K runs to hundreds of pages and most of it repeats last year's text. This project
+lines up each risk factor with the same one from the year before, so what is left to read
+is what was added, removed or reworded. The idea comes from the "Lazy Prices" paper (Cohen,
+Malloy & Nguyen, Journal of Finance 2020), which found that changes in filings carry
+information investors tend to miss.
+
+**Stack:** Python, DuckDB, dbt, sentence-transformers, Pydantic, Dagster, Streamlit, Docker,
+GitHub Actions
+
+![Company view](docs/images/company.png)
+
+More: [full spec](docs/PROJECT_SPEC.md) · [design decisions](docs/decisions/) ·
+[how to label the evaluation set](eval/labels/README.md)
 
 ## Architecture
 
@@ -28,13 +40,36 @@ Daily order (Dagster schedule or `secdelta run-daily`):
 incremental and idempotent: re-running a day does no duplicate work.
 
 ## Results
+Full run on 2026-12-24: 30 companies (15 tech, 15 banks), five 10-Ks each, without the LLM
+step. The percentages come from [eval/results/results.md](eval/results/results.md), written by
+`python eval/run_eval.py`; the change counts are the totals `secdelta detect` prints.
 
-**Not measured yet.** All numbers come only from `eval/run_eval.py`, which needs a live
-ingest and hand-labeled filing pairs in `eval/labels/`. The pipeline has run end to end
-(without the LLM step) on real 10-Ks for two companies, AAPL and JPM; accuracy has not
-been measured.
+| Measure | Result |
+|---|---|
+| Risk Factors section extracted | 149 of 150 filings (99.3%) |
+| Year-over-year comparisons | 118 |
+| Risk factors compared | 4,167: 1,570 unchanged, 2,120 modified, 234 added, 243 removed |
+| Units that never need the LLM (unchanged) | 37.7% |
+
+**Not measured yet**
+- Whether the change types are right (precision, recall, F1): needs hand-labeled filing pairs.
+- LLM label quality and cost: needs an API key and the same labels.
+- Financial values against the printed statements: needs a spot-check file.
+
+Fewer units were unchanged than the design assumed. Most risk factors get at least a small edit
+each year, so the filter saves less than planned, and the share of text changed says more than a
+count of modified risks.
+
+| Daily feed | Leaderboard |
+|---|---|
+| ![Daily feed](docs/images/feed.png) | ![Leaderboard](docs/images/leaderboard.png) |
+
+The High and Medium columns in the feed stay at 0 until the LLM step has run.
 
 ## Quick start
+Needs Python 3.11+. The SEC asks every client to identify itself, so put your name and email
+in `.env` before the first download. No other key is needed unless you want LLM labels.
+
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[all]"
@@ -77,9 +112,17 @@ data/              gitignored: bronze/, warehouse.duckdb, digests/
 ## Known limitations
 - Windows: clone into a short folder path. Bronze file names are long, and paths over 260
   characters fail.
-- Section extraction and unit splitting are tested on synthetic HTML that mimics real
-  filing structure; their success rate on real filings is measured by `secdelta parse`
-  once data is ingested.
+- Section extraction was tuned on the same 150 filings it is measured on. Expect a lower
+  success rate on companies it has not seen.
+- The LLM step is tested with a fake provider only; it has not been run on real filings, so
+  the Sector page and materiality labels are empty until it is.
 - A risk split into two shows up as modified + added (no many-to-one matching yet).
 - `total_debt` uses long-term debt tags only; banks have no gross profit or inventory.
 - 8-K item 5.02 covers both departures and appointments and is rated high either way.
+
+## Author
+Meet Kothari, MS Management Information Systems, Texas A&M University
+
+## License
+[MIT](LICENSE). Filing data comes from [SEC EDGAR](https://www.sec.gov/edgar). This is not
+investment advice.

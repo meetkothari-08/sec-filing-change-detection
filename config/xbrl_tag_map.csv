@@ -1,9 +1,11 @@
 metric,tag,priority,unit,kind
-revenue,RevenueFromContractWithCustomerExcludingAssessedTax,1,USD,duration
-revenue,Revenues,2,USD,duration
+revenue,RevenueFromContractWithCustomerExcludingAssessedTax,2,USD,duration
+revenue,Revenues,1,USD,duration
 revenue,SalesRevenueNet,3,USD,duration
 revenue,RevenuesNetOfInterestExpense,4,USD,duration
 revenue,InterestAndDividendIncomeOperating,5,USD,duration
+net_interest_income,InterestIncomeExpenseNet,1,USD,duration
+noninterest_income,NoninterestIncome,1,USD,duration
 gross_profit,GrossProfit,1,USD,duration
 operating_income,OperatingIncomeLoss,1,USD,duration
 net_income,NetIncomeLoss,1,USD,duration

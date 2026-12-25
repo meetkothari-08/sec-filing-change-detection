@@ -63,6 +63,23 @@ class SentenceTransformerEmbedder:
         return _l2_normalize(np.asarray(vectors, dtype=np.float32))
 
 
+class CachingEmbedder:
+    """Wraps an embedder so each text is embedded once: a 10-K is `current` for one
+    pair and `prior` for the next, and the threshold sweep re-aligns the same texts."""
+
+    def __init__(self, inner: Embedder) -> None:
+        self.inner = inner
+        self.name = inner.name
+        self._cache: dict[str, np.ndarray] = {}
+
+    def embed(self, texts: list[str]) -> np.ndarray:
+        missing = [t for t in dict.fromkeys(texts) if t not in self._cache]
+        if missing:
+            for text, vec in zip(missing, self.inner.embed(missing), strict=True):
+                self._cache[text] = vec
+        return np.stack([self._cache[t] for t in texts]) if texts else np.zeros((0, 1))
+
+
 def make_embedder(settings: EmbeddingSettings) -> Embedder:
     if settings.backend == "hashing":
         return HashingEmbedder(settings.hashing_dim)

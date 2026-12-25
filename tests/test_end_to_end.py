@@ -237,6 +237,26 @@ def test_detect_finds_each_change_type_and_is_incremental(env):
     assert provider.calls == 3
 
 
+def test_new_parser_version_realigns(env):
+    settings, warehouse, store, _ = env
+    run_silver_and_detect(settings, warehouse, store)
+    bumped = settings.model_copy(
+        update={"parse": settings.parse.model_copy(update={"parser_version": "next"})}
+    )
+    summary = ChangeDetector(warehouse, bumped, HashingEmbedder(2048)).run()
+    assert (summary.pairs_aligned, summary.pairs_skipped) == (1, 0)
+
+
+def test_filing_is_not_compared_when_the_prior_extraction_failed(env):
+    settings, warehouse, store, _ = env
+    Parser(warehouse, store, settings, now=lambda: NOW).run()
+    warehouse.con.execute(
+        "UPDATE silver_sections SET status = 'low_confidence' WHERE accession = ?", [PRIOR[0]]
+    )
+    summary = ChangeDetector(warehouse, settings, HashingEmbedder(2048)).run()
+    assert summary.pairs_aligned == 0
+
+
 @pytest.mark.skipif(not HAS_DBT, reason="dbt-duckdb not installed")
 def test_gold_layer_alerts_digest_eval_and_dashboard(env):
     settings, warehouse, store, tmp_path = env

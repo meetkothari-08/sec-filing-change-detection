@@ -1,0 +1,95 @@
+{
+  "generated_at": "2026-12-25T00:40:55+00:00",
+  "config": {
+    "embedder": "sentence-transformers/all-MiniLM-L6-v2",
+    "alignment": {
+      "unchanged_threshold": 0.97,
+      "modified_threshold": 0.75,
+      "unchanged_min_fuzzy": 0.95,
+      "name_aliases": {
+        "JPMorgan Chase": "JPMorganChase"
+      }
+    },
+    "prompt_version": "classify_change_v1",
+    "llm_model": "claude-opus-5-5",
+    "n_labeled_pairs": 0,
+    "n_labeled_units": 0
+  },
+  "extraction": {
+    "sections_total": 150,
+    "success_rate": 0.9933333333333333,
+    "by_status": {
+      "ok": 149,
+      "low_confidence": 1
+    },
+    "ok_by_method": {
+      "item_heading": 118,
+      "title_fallback": 17,
+      "exhibit13_title_fallback": 14
+    },
+    "by_sector": {
+      "banks": {
+        "ok": 74,
+        "total": 75,
+        "rate": 0.9866666666666667
+      },
+      "tech": {
+        "ok": 75,
+        "total": 75,
+        "rate": 1.0
+      }
+    },
+    "unit_split_method": {
+      "heading": 149
+    }
+  },
+  "alignment": {
+    "status": "not_measured",
+    "reason": "no labeled pairs in eval/labels/ (use the labeling app)"
+  },
+  "sweep": {
+    "status": "not_measured",
+    "reason": "no labeled pairs"
+  },
+  "materiality": {
+    "status": "not_measured",
+    "reason": "no units with materiality labels"
+  },
+  "financials": {
+    "status": "not_measured",
+    "reason": "financial_spot_checks.csv not found (hand-copy values from filed statements)"
+  },
+  "cost": {
+    "units_total": 4167,
+    "units_unchanged": 1570,
+    "pct_filtered_before_llm": 0.3767698584113271,
+    "llm": {
+      "status": "not_measured",
+      "reason": "no LLM labels yet"
+    }
+  },
+  "throughput": {
+    "stages": {
+      "detect": {
+        "runs": 4,
+        "items": 244,
+        "seconds": 753.1678321361542,
+        "items_per_hour": 1166.2739199955727
+      },
+      "ingest": {
+        "runs": 5,
+        "items": 150,
+        "seconds": 101.45508575439453,
+        "items_per_hour": 5322.5522997166245
+      },
+      "parse": {
+        "runs": 7,
+        "items": 460,
+        "seconds": 611.7659935951233,
+        "items_per_hour": 2706.9173790917966
+      }
+    },
+    "filing_to_alert_hours_median": 0.46970156225893234,
+    "filing_to_alert_note": "measured from filing discovery to alert creation"
+  }
+}

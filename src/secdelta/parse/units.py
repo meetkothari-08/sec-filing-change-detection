@@ -23,6 +23,7 @@ from secdelta.parse.html import Block
 SplitMethod = Literal["heading", "paragraph"]
 MIN_HEADING_CHARS = 15  # skip tiny emphasized fragments like "Overview"
 MIN_GROUP_CHARS = 8  # group labels are short ("General Risks"), but sit right above a heading
+MAX_GROUP_CHARS = 80
 _WORD = re.compile(r"\w+")
 
 
@@ -74,8 +75,7 @@ def _heading_units(blocks: list[Block], is_heading) -> list[RiskUnit]:
             units.append(RiskUnit(len(units), heading, group, "\n".join(body), "heading"))
 
     for i, block in enumerate(blocks):
-        next_is_heading = i + 1 < len(blocks) and is_heading(blocks[i + 1])
-        if next_is_heading and block.emphasized and len(block.text) >= MIN_GROUP_CHARS:
+        if i + 1 < len(blocks) and _is_group_label(block, blocks[i + 1], is_heading):
             flush()  # an emphasized line directly above a heading is a group label
             heading, body = "", []
             group = block.text
@@ -96,6 +96,15 @@ def _heading_units(blocks: list[Block], is_heading) -> list[RiskUnit]:
             body.append(block.text)
     flush()
     return units
+
+
+def _is_group_label(block: Block, following: Block, is_heading) -> bool:
+    if not block.emphasized or len(block.text) < MIN_GROUP_CHARS:
+        return False
+    if is_heading(following):
+        return True
+    # "OPERATIONAL RISKS" above a paragraph that starts with its own bold sentence
+    return bool(following.lead) and len(block.text) <= MAX_GROUP_CHARS and block.text[-1] != "."
 
 
 def _paragraph_units(blocks: list[Block], min_chars: int) -> list[RiskUnit]:

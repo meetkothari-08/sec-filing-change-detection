@@ -258,7 +258,9 @@ def page_leaderboard() -> None:
     if not years:
         st.info("No compared filings yet.")
         return
-    year = st.selectbox("Fiscal year", years)
+    # Early in the year only a few companies have filed: open on the fullest year instead.
+    fullest = max(years, key=lambda y: (len(q.rewrite_leaderboard(con, y)), y))
+    year = st.selectbox("Fiscal year", years, index=years.index(fullest))
     board = q.rewrite_leaderboard(con, year)
     top = board.head(15)
     chart = (

@@ -1,6 +1,7 @@
 from datetime import date
 
 from secdelta.ingest.discovery import (
+    find_annual_report,
     pages_to_fetch,
     parse_filings_block,
     parse_ticker_map,
@@ -66,3 +67,15 @@ def test_bank_10ks_found_only_after_reading_extra_page():
 def test_window_start():
     assert window_start(date(2026, 12, 3), 5) == date(2021, 12, 3)
     assert window_start(date(2028, 2, 29), 1) == date(2027, 2, 28)  # leap day is safe
+
+
+def test_find_annual_report_picks_largest_exhibit():
+    items = [
+        {"name": "bank-10k.htm", "size": "900000"},
+        {"name": "bank-10k_d2.htm", "size": "5000000"},
+        {"name": "R14.htm", "size": "9000000"},
+        {"name": "ex21.htm", "size": "4000"},
+        {"name": "logo.jpg", "size": "99999999"},
+    ]
+    assert find_annual_report(items, "bank-10k.htm") == "bank-10k_d2.htm"
+    assert find_annual_report(items[:1], "bank-10k.htm") is None

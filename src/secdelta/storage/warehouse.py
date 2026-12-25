@@ -20,7 +20,7 @@ from pydantic import BaseModel
 
 from secdelta.storage.silver import ensure_schema
 
-BronzeKind = Literal["ticker_map", "submissions", "companyfacts", "filing_doc"]
+BronzeKind = Literal["ticker_map", "submissions", "companyfacts", "filing_doc", "exhibit13"]
 FetchStatus = Literal["downloaded", "not_found", "failed"]
 
 _SCHEMA = """
@@ -85,6 +85,14 @@ class Warehouse:
         self.con = duckdb.connect(str(db_path))
         self.con.execute(_SCHEMA)
         ensure_schema(self.con)
+
+    def has_document(self, accession: str, kind: BronzeKind) -> bool:
+        row = self.con.execute(
+            "SELECT 1 FROM bronze_manifest "
+            "WHERE accession = ? AND kind = ? AND status = 'downloaded'",
+            [accession, kind],
+        ).fetchone()
+        return row is not None
 
     def record_fetch(self, row: ManifestRow) -> None:
         self.con.execute(

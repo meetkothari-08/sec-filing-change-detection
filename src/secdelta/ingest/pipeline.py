@@ -31,6 +31,7 @@ from secdelta.ingest.discovery import (
     FilingRecord,
     TickerInfo,
     accession_no_dashes,
+    find_annual_report,
     pages_to_fetch,
     parse_filings_block,
     parse_ticker_map,
@@ -125,6 +126,8 @@ class Ingestor:
                 continue  # amendments are indexed but not downloaded in the MVP
             if self._download_filing_doc(filing) == "downloaded":
                 new_docs += 1
+            if company.ticker in self.settings.ingest.exhibit13_tickers:
+                self._download_exhibit13(filing)
 
         self._maybe_fetch_companyfacts(cik, new_docs)
         logger.info(
@@ -165,6 +168,28 @@ class Ingestor:
         )
         path = self.store.filing_doc_path(filing.cik, filing.accession, filing.primary_doc)
         return self._fetch(url, path, "filing_doc", filing.cik, filing.accession)
+
+    def _download_exhibit13(self, filing: FilingRecord) -> None:
+        """Fetch the annual report that some banks file next to a short 10-K wrapper."""
+        if self.warehouse.has_document(filing.accession, "exhibit13"):
+            self.summary.outcomes[("exhibit13", "cached")] += 1
+            return
+        folder = (
+            f"{self.settings.sec.archives_base_url}/Archives/edgar/data/"
+            f"{filing.cik}/{accession_no_dashes(filing.accession)}"
+        )
+        try:
+            items = self.client.get(f"{folder}/index.json").json()["directory"]["item"]
+        except EdgarError as exc:
+            logger.error("exhibit_index_failed accession=%s error=%s", filing.accession, exc)
+            self.summary.outcomes[("exhibit13", "failed")] += 1
+            return
+        name = find_annual_report(items, filing.primary_doc)
+        if name is None:
+            logger.warning("no_annual_report_exhibit accession=%s", filing.accession)
+            return
+        path = self.store.filing_doc_path(filing.cik, filing.accession, name)
+        self._fetch(f"{folder}/{name}", path, "exhibit13", filing.cik, filing.accession)
 
     def _maybe_fetch_companyfacts(self, cik: int, new_docs: int) -> None:
         if new_docs == 0 and self.store.latest_companyfacts(cik) is not None:

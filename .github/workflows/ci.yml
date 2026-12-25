@@ -15,7 +15,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install
-        run: pip install -e ".[dev,dbt]"
+        run: pip install -e ".[dev,dbt,dashboard]"
       - name: Lint
         run: |
           ruff check src tests eval dashboard orchestration

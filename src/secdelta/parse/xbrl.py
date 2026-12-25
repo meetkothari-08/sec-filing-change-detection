@@ -13,6 +13,10 @@ Problems this solves (see docs/decisions/0004):
 4. **The `fy` trap.** A fact's `fy`/`fp` fields describe the *filing* it came from, not
    the period the value covers (a 2024 10-K reports 2022 revenue with fy=2024). So the
    fiscal year is derived from the period end date instead.
+5. **Bank revenue.** Banks report total revenue as net interest income + noninterest
+   income. Their contract-revenue tag covers customer fees only, so the sum is used.
+6. **Two dates in one year.** Filings also report mid-year or opening balances (e.g. the
+   day after year end, when a new accounting rule starts). Only the year-end value is kept.
 
 Only annual values from 10-K / 10-K/A are kept (MVP is 10-K only). Flow metrics must cover
 roughly a year (350-380 days); balance-sheet metrics are point-in-time.
@@ -74,10 +78,46 @@ def normalize_company_facts(payload: dict[str, Any], tag_map: list[TagMapping]) 
             if fact is not None:
                 candidates[(mapping.metric, fact.period_end)].append((mapping.priority, fact))
 
-    facts = [_pick(options) for options in candidates.values()]
+    facts = _one_per_year([_pick(options) for options in candidates.values()])
+    facts = _use_bank_revenue(facts)
     facts.sort(key=lambda f: (f.metric, f.period_end))
     logger.info("xbrl_normalized cik=%d facts=%d", cik, len(facts))
     return facts
+
+
+def _one_per_year(facts: list[AnnualFact]) -> list[AnnualFact]:
+    """Keep the year-end value when a metric has several dates in the same year.
+
+    Income and cash flow periods show when the fiscal year ends. Without a match, the
+    latest date in the year is used.
+    """
+    year_ends = {f.period_end for f in facts if f.period_start is not None}
+    best: dict[tuple[str, int], AnnualFact] = {}
+    for f in facts:
+        key = (f.metric, f.fiscal_year)
+        rank = (f.period_end in year_ends, f.period_end)
+        if key not in best or rank > (best[key].period_end in year_ends, best[key].period_end):
+            best[key] = f
+    return list(best.values())
+
+
+def _use_bank_revenue(facts: list[AnnualFact]) -> list[AnnualFact]:
+    by_key = {(f.metric, f.fiscal_year): f for f in facts}
+    for (metric, year), interest in list(by_key.items()):
+        if metric != "net_interest_income":
+            continue
+        other = by_key.get(("noninterest_income", year))
+        if other is None or other.period_end != interest.period_end:
+            continue
+        by_key[("revenue", year)] = interest.model_copy(
+            update={
+                "metric": "revenue",
+                "value": interest.value + other.value,
+                "tag": f"{interest.tag}+{other.tag}",
+                "restated": interest.restated or other.restated,
+            }
+        )
+    return list(by_key.values())
 
 
 def _to_annual_fact(cik: int, mapping: TagMapping, obs: dict[str, Any]) -> AnnualFact | None:

@@ -34,6 +34,7 @@ class IngestSettings(BaseModel):
     forms: list[str] = ["10-K"]
     amendment_forms: list[str] = ["10-K/A"]
     years_back: int = Field(5, ge=1)
+    exhibit13_tickers: list[str] = []
 
 
 class PathSettings(BaseModel):
@@ -43,6 +44,7 @@ class PathSettings(BaseModel):
 
 class ParseSettings(BaseModel):
     parser_version: str = "1.0"
+    workers: int = Field(1, ge=1)
     sections: list[Literal["1A", "3", "7", "9A"]] = ["1A"]
     min_section_chars: int = Field(2000, ge=0)
     max_heading_chars: int = Field(400, gt=0)

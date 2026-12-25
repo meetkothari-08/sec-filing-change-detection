@@ -10,16 +10,18 @@ import json
 import logging
 from collections import Counter
 from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
-from secdelta.config import AppSettings
+from secdelta.config import AppSettings, ParseSettings
 from secdelta.detect.events import load_event_rules
 from secdelta.ingest.discovery import parse_filings_block
-from secdelta.parse.html import Block, html_to_blocks
-from secdelta.parse.sections import extract_section
-from secdelta.parse.units import split_units
+from secdelta.parse.html import html_to_blocks
+from secdelta.parse.sections import SectionResult, extract_section
+from secdelta.parse.units import RiskUnit, split_units
 from secdelta.parse.xbrl import load_tag_map, normalize_company_facts
 from secdelta.storage.bronze import BronzeStore, cik10
 from secdelta.storage.silver import record_run, replace_rows
@@ -39,6 +41,39 @@ class ParseSummary:
     xbrl_facts: int = 0
     events: int = 0
     failures: dict[str, str] = field(default_factory=dict)
+
+
+def extract_filing(
+    paths: list[str], sections: list[str], cfg: ParseSettings
+) -> list[tuple[SectionResult, list[RiskUnit]]]:
+    """Extract sections and units from a filing's documents: the 10-K, then Exhibit 13.
+
+    The exhibit is only read for sections that the 10-K itself does not contain.
+    """
+    results: dict[str, SectionResult] = {}
+    for n, path in enumerate(paths):
+        missing = [s for s in sections if s not in results or results[s].status != "ok"]
+        if not missing:
+            break
+        blocks = html_to_blocks(Path(path).read_bytes())
+        for section in missing:
+            result = extract_section(blocks, section, cfg.min_section_chars)
+            if n > 0:
+                result.method = f"exhibit13_{result.method}"
+            if section not in results or result.status == "ok":
+                results[section] = result
+    return [
+        (
+            result,
+            split_units(
+                result.blocks,
+                cfg.max_heading_chars,
+                cfg.min_headings_for_unit_split,
+                cfg.min_paragraph_chars,
+            ),
+        )
+        for result in results.values()
+    ]
 
 
 class Parser:
@@ -97,10 +132,12 @@ class Parser:
         version = self.settings.parse.parser_version
         filings = self.con.execute(
             """
-            SELECT f.accession, m.path
+            SELECT f.accession, m.path, x.path
             FROM filing_index f
             JOIN bronze_manifest m
               ON m.accession = f.accession AND m.kind = 'filing_doc' AND m.status = 'downloaded'
+            LEFT JOIN bronze_manifest x
+              ON x.accession = f.accession AND x.kind = 'exhibit13' AND x.status = 'downloaded'
             WHERE NOT f.is_amendment
             ORDER BY f.cik, f.filing_date
             """
@@ -112,33 +149,43 @@ class Parser:
                 [version],
             ).fetchall()
         }
-        for accession, path in filings:
+        jobs: dict[str, tuple[list[str], list[str]]] = {}
+        for accession, path, exhibit in filings:
             todo = [s for s in self.settings.parse.sections if (accession, s) not in done]
             if not todo:
                 self.summary.filings_skipped += 1
                 continue
-            try:
-                blocks = html_to_blocks(Path(path).read_bytes())
-                for section in todo:
-                    self._parse_section(accession, section, blocks)
-                self.summary.filings_parsed += 1
-            except Exception as exc:
-                logger.exception("parse_failed accession=%s", accession)
-                self.summary.failures[accession] = f"{type(exc).__name__}: {exc}"
+            jobs[accession] = ([p for p in (path, exhibit) if p], todo)
 
-    def _parse_section(self, accession: str, section: str, blocks: list[Block]) -> None:
+        # Parsing HTML is the slow, CPU-bound part, so it runs in worker processes. Only
+        # this process writes to DuckDB.
         cfg = self.settings.parse
-        result = extract_section(blocks, section, cfg.min_section_chars)
-        units = (
-            split_units(
-                result.blocks,
-                cfg.max_heading_chars,
-                cfg.min_headings_for_unit_split,
-                cfg.min_paragraph_chars,
-            )
-            if result.status != "not_found"
-            else []
-        )
+        if cfg.workers == 1 or len(jobs) <= 1:
+            for accession, (paths, todo) in jobs.items():
+                self._store(accession, partial(extract_filing, paths, todo, cfg))
+            return
+        with ProcessPoolExecutor(cfg.workers) as pool:
+            futures = {
+                pool.submit(extract_filing, paths, todo, cfg): accession
+                for accession, (paths, todo) in jobs.items()
+            }
+            for future in as_completed(futures):
+                self._store(futures[future], future.result)
+
+    def _store(
+        self, accession: str, get_result: Callable[[], list[tuple[SectionResult, list[RiskUnit]]]]
+    ) -> None:
+        try:
+            for result, units in get_result():
+                self._store_section(accession, result, units)
+            self.summary.filings_parsed += 1
+        except Exception as exc:
+            logger.exception("parse_failed accession=%s", accession)
+            self.summary.failures[accession] = f"{type(exc).__name__}: {exc}"
+
+    def _store_section(self, accession: str, result: SectionResult, units: list[RiskUnit]) -> None:
+        cfg = self.settings.parse
+        section = result.section
         split_method = units[0].method if units else None
         replace_rows(
             self.con,

@@ -22,12 +22,11 @@ from pathlib import Path
 from typing import Any
 
 import duckdb
-import numpy as np
 
 from secdelta.config import AlignmentSettings, AppSettings
 from secdelta.detect.alignment import align_units
 from secdelta.detect.classifier import estimate_cost_usd
-from secdelta.detect.embeddings import Embedder
+from secdelta.detect.embeddings import CachingEmbedder, Embedder
 from secdelta.evaluation.labels import PairLabel, load_labels
 from secdelta.evaluation.metrics import accuracy, cohen_kappa, confusion, macro_f1, per_class_prf
 
@@ -40,22 +39,6 @@ SPOT_CHECK_TOLERANCE = 0.005  # 0.5%
 
 def not_measured(reason: str) -> dict:
     return {"status": "not_measured", "reason": reason}
-
-
-class CachingEmbedder:
-    """Wraps an embedder so the threshold sweep embeds each text only once."""
-
-    def __init__(self, inner: Embedder) -> None:
-        self.inner = inner
-        self.name = inner.name
-        self._cache: dict[str, np.ndarray] = {}
-
-    def embed(self, texts: list[str]) -> np.ndarray:
-        missing = [t for t in dict.fromkeys(texts) if t not in self._cache]
-        if missing:
-            for text, vec in zip(missing, self.inner.embed(missing), strict=True):
-                self._cache[text] = vec
-        return np.stack([self._cache[t] for t in texts]) if texts else np.zeros((0, 1))
 
 
 def run_evaluation(
@@ -436,7 +419,7 @@ def render_markdown(r: dict) -> str:
         "# Evaluation results",
         "",
         f"Generated {r['generated_at']} by `eval/run_eval.py`. Embedder `{cfg['embedder']}`, "
-        f"prompt `{cfg['prompt_version']}`, model `{cfg['llm_model']}`. "
+        f"configured prompt `{cfg['prompt_version']}` and model `{cfg['llm_model']}`. "
         f"Labeled pairs: {cfg['n_labeled_pairs']} ({cfg['n_labeled_units']} units).",
         "",
         "## Section extraction",
