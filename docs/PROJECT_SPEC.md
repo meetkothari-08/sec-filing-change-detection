@@ -163,7 +163,6 @@ High-priority alert when signals coincide for a company within a window, e.g. ne
 
 ```
 sec-change-detection/
-├── CLAUDE.md
 ├── README.md                # architecture diagram, results table, demo GIF
 ├── pyproject.toml
 ├── .env.example             # SEC_USER_AGENT, LLM_API_KEY, ...
