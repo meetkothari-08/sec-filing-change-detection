@@ -27,6 +27,14 @@ companies reorder risks, reword them, and occasionally split or merge them.
   thresholds is stored, so changing them re-aligns automatically.
 - Section score: cosine of word-count vectors (Lazy Prices) plus `pct_changed`.
 
+## Revised after the first live run (AAPL and JPM, 10 filings)
+- `pct_changed` first counted a modified unit as 100% changed, so any edit to a long risk
+  factor inflated the score (Apple FY2025 read 89%). A modified unit now counts by its
+  edited share, `1 - word ratio`.
+- JPMorgan restyled its name from "JPMorgan Chase" to "JPMorganChase" in the FY2024 10-K,
+  which made 40 of 44 units look modified. `alignment.name_aliases` in the config maps the
+  old name to the new one for comparison only; the stored text is unchanged.
+
 ## Result
 - Unit tests: reordering, rewording, added/removed, the "not" trap, greedy one-to-one.
 - Known limitation: a split shows as modified + added. Many-to-one matching is a

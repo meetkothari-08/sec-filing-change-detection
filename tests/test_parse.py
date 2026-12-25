@@ -177,3 +177,9 @@ def test_text_hash_ignores_whitespace_and_punctuation():
     a = split_units([Block("Some heading text here", True), Block("Body,  text.")] * 3)[0]
     b = split_units([Block("Some heading text here", True), Block("Body text")] * 3)[0]
     assert a.text_hash == b.text_hash
+
+
+def test_plural_part_page_footer_is_dropped():
+    assert html_to_blocks("<p>Parts I and II</p><p>Real text here.</p>") == [
+        Block("Real text here.")
+    ]

@@ -17,7 +17,12 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from secdelta.config import AppSettings
-from secdelta.detect.alignment import UnitChange, align_units, alignment_version
+from secdelta.detect.alignment import (
+    UnitChange,
+    align_units,
+    alignment_version,
+    apply_aliases,
+)
 from secdelta.detect.classifier import ChangeClassifier, ClassificationError, estimate_cost_usd
 from secdelta.detect.embeddings import Embedder
 from secdelta.detect.scoring import score_section
@@ -107,7 +112,12 @@ class ChangeDetector:
         prior = self._unit_texts(prior_accession, section)
         current = self._unit_texts(accession, section)
         changes = align_units(prior, current, self.embedder, self.settings.alignment)
-        score = score_section(prior, current, changes)
+        aliases = self.settings.alignment.name_aliases
+        score = score_section(
+            [apply_aliases(t, aliases) for t in prior],
+            [apply_aliases(t, aliases) for t in current],
+            changes,
+        )
 
         replace_rows(
             self.con,

@@ -30,9 +30,9 @@ incremental and idempotent: re-running a day does no duplicate work.
 ## Results
 
 **Not measured yet.** All numbers come only from `eval/run_eval.py`, which needs a live
-ingest and hand-labeled filing pairs in `eval/labels/`. Until then every section of
-`eval/results/results.md` reads "Not measured". Test coverage so far is on synthetic
-filings only.
+ingest and hand-labeled filing pairs in `eval/labels/`. The pipeline has run end to end
+(without the LLM step) on real 10-Ks for two companies, AAPL and JPM; accuracy has not
+been measured.
 
 ## Quick start
 ```powershell
@@ -75,6 +75,8 @@ data/              gitignored: bronze/, warehouse.duckdb, digests/
 ```
 
 ## Known limitations
+- Windows: clone into a short folder path. Bronze file names are long, and paths over 260
+  characters fail.
 - Section extraction and unit splitting are tested on synthetic HTML that mimics real
   filing structure; their success rate on real filings is measured by `secdelta parse`
   once data is ingested.

@@ -1,0 +1,6 @@
+[server]
+# Only this computer can open the dashboard; Docker overrides this with 0.0.0.0.
+address = "localhost"
+
+[browser]
+gatherUsageStats = false

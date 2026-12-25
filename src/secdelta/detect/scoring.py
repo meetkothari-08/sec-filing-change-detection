@@ -3,9 +3,9 @@
 - `similarity`: cosine similarity of the word-count vectors of the whole prior and
   current section, the simple measure used by Cohen, Malloy & Nguyen (2020). 1.0 means
   the same words in the same proportions.
-- `pct_changed`: share of the current section's characters that sit in units that are
-  not unchanged (modified or added). Easier to explain to an analyst: "38% of the risk
-  factors text is new or rewritten".
+- `pct_changed`: estimated share of the current section's text that is new or rewritten.
+  An added unit counts in full; a modified unit counts by how much of it was edited
+  (1 - word-level text ratio), so one new sentence in a long risk factor is a small change.
 """
 
 import math
@@ -38,15 +38,23 @@ def cosine_tf(a: str, b: str) -> float:
     )
 
 
+def _changed_share(change: UnitChange) -> float:
+    if change.change_type == "added":
+        return 1.0
+    if change.change_type == "modified":
+        return 1.0 - (change.fuzzy_ratio or 0.0)
+    return 0.0
+
+
 def score_section(
     prior_units: list[str], current_units: list[str], changes: list[UnitChange]
 ) -> SectionScore:
     counts = Counter(c.change_type for c in changes)
     total_chars = sum(len(t) for t in current_units)
     changed_chars = sum(
-        len(current_units[c.current_index])
+        len(current_units[c.current_index]) * _changed_share(c)
         for c in changes
-        if c.current_index is not None and c.change_type != "unchanged"
+        if c.current_index is not None
     )
     return SectionScore(
         similarity=cosine_tf("\n".join(prior_units), "\n".join(current_units)),

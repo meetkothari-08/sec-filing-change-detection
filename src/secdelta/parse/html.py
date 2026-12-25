@@ -15,10 +15,11 @@ Body..."), the other common heading style.
 """
 
 import re
+import warnings
 from collections import Counter
 from dataclasses import dataclass
 
-from bs4 import BeautifulSoup, NavigableString, Tag
+from bs4 import BeautifulSoup, NavigableString, Tag, XMLParsedAsHTMLWarning
 
 BLOCK_TAGS = ["p", "div", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"]
 REMOVE_TAGS = ["script", "style", "head", "title", "ix:header"]
@@ -29,7 +30,9 @@ _ITALIC_STYLE = re.compile(r"font-style\s*:\s*italic", re.I)
 _UNDERLINE_STYLE = re.compile(r"text-decoration[^;]*underline", re.I)
 _HIDDEN_STYLE = re.compile(r"display\s*:\s*none", re.I)
 _PAGE_ARTIFACT = re.compile(
-    r"^(\d{1,3}|[ivxlc]{1,6}|page \d+|table of contents|index to financial statements)$", re.I
+    r"^(\d{1,3}|[ivxlc]{1,6}|page \d+|parts [iv]+ and [iv]+"
+    r"|table of contents|index to financial statements)$",
+    re.I,
 )
 _WS = re.compile(r"\s+")
 
@@ -51,7 +54,10 @@ def normalize_ws(text: str) -> str:
 
 
 def html_to_blocks(html: str | bytes) -> list[Block]:
-    soup = BeautifulSoup(html, "lxml")
+    with warnings.catch_warnings():
+        # Inline-XBRL filings start with an XML declaration but are HTML documents.
+        warnings.simplefilter("ignore", XMLParsedAsHTMLWarning)
+        soup = BeautifulSoup(html, "lxml")
     for tag in soup.find_all(REMOVE_TAGS):
         tag.decompose()
     for tag in soup.find_all(style=_HIDDEN_STYLE):

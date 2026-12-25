@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from secdelta.config import AlignmentSettings, LLMSettings
-from secdelta.detect.alignment import align_units, alignment_version
+from secdelta.detect.alignment import align_units, alignment_version, word_ratio
 from secdelta.detect.classifier import ChangeClassifier, ClassificationError, evidence_is_verbatim
 from secdelta.detect.embeddings import HashingEmbedder
 from secdelta.detect.scoring import cosine_tf, score_section
@@ -90,7 +90,9 @@ def test_section_score_counts_and_pct_changed():
     prior, current = [A, B, C], [A, C2, D]
     score = score_section(prior, current, align_units(prior, current, EMB, CFG))
     assert (score.n_unchanged, score.n_modified, score.n_added, score.n_removed) == (1, 1, 1, 1)
-    assert score.pct_changed == pytest.approx((len(C2) + len(D)) / (len(A) + len(C2) + len(D)))
+    edited = 1 - word_ratio(C, C2)  # a modified unit counts only by its edited share
+    expected = (len(C2) * edited + len(D)) / (len(A) + len(C2) + len(D))
+    assert score.pct_changed == pytest.approx(expected)
     assert 0 < score.similarity < 1
 
 
@@ -191,3 +193,11 @@ def test_changed_number_is_modified():
     loose = CFG.model_copy(update={"unchanged_threshold": 0.5, "unchanged_min_fuzzy": 0.5})
     [change] = align_units([old], [new], EMB, loose)
     assert change.change_type == "modified"
+
+
+def test_company_rename_is_not_a_change():
+    old = "JPMorgan Chase could suffer losses if the value of JPMorgan Chase collateral declines."
+    new = old.replace("JPMorgan Chase", "JPMorganChase")
+    aliased = CFG.model_copy(update={"name_aliases": {"JPMorgan Chase": "JPMorganChase"}})
+    assert [c.change_type for c in align_units([old], [new], EMB, aliased)] == ["unchanged"]
+    assert alignment_version(CFG, EMB.name) != alignment_version(aliased, EMB.name)

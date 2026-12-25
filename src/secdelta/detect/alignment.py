@@ -51,14 +51,24 @@ def alignment_version(settings: AlignmentSettings, embedder_name: str) -> str:
     """Identifies the exact alignment config, so results can be recomputed when it changes."""
     raw = (
         f"{embedder_name}|{settings.unchanged_threshold}|{settings.modified_threshold}"
-        f"|{settings.unchanged_min_fuzzy}|critical-words-v1"
+        f"|{settings.unchanged_min_fuzzy}|{sorted(settings.name_aliases.items())}"
+        "|critical-words-v1|pct-changed-v2"
     )
     return hashlib.sha256(raw.encode()).hexdigest()[:12]
+
+
+def apply_aliases(text: str, aliases: dict[str, str]) -> str:
+    """Rewrite old company names to the new one, for comparison only (stored text is raw)."""
+    for old, new in aliases.items():
+        text = text.replace(old, new)
+    return text
 
 
 def align_units(
     prior: list[str], current: list[str], embedder: Embedder, settings: AlignmentSettings
 ) -> list[UnitChange]:
+    prior = [apply_aliases(t, settings.name_aliases) for t in prior]
+    current = [apply_aliases(t, settings.name_aliases) for t in current]
     changes: list[UnitChange] = []
     free_prior = set(range(len(prior)))
     free_current = set(range(len(current)))

@@ -22,3 +22,6 @@ dbt/target/
 dbt/logs/
 dbt/.user.yml
 logs/
+
+# Local preview config (machine-specific paths)
+.claude/launch.json

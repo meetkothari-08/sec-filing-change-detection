@@ -26,6 +26,7 @@ from secdelta.config import load_settings  # noqa: E402
 # Categorical slots 1-2 of the validated reference palette (fixed order: tech, banks).
 SECTOR_COLORS = {"tech": "#257de0", "banks": "#f47230"}
 SINGLE_SERIES = "#257de0"
+COMPACT_NUMBER = "replace(format(datum.value, '~s'), 'G', 'B')"  # 400G -> 400B
 CHANGE_LABELS = {"added": "Added", "removed": "Removed", "modified": "Modified"}
 
 st.set_page_config(page_title="SEC filing changes", layout="wide")
@@ -46,6 +47,13 @@ con = connection()
 def _text(value) -> str:
     """pandas turns SQL NULL into NaN (a float), so `value or ""` is not enough."""
     return "" if pd.isna(value) else str(value)
+
+
+def _risk_title(change) -> str:
+    """First line of the risk factor (its heading), for changes the LLM has not labeled."""
+    title = (_text(change["current_text"]) or _text(change["prior_text"])).split("\n")[0]
+    title = title if len(title) <= 140 else title[:140].rstrip() + "…"
+    return title.replace("$", r"\$")  # Streamlit reads $...$ as LaTeX
 
 
 def word_diff_html(old: str, new: str) -> tuple[str, str]:
@@ -87,7 +95,7 @@ def page_feed() -> None:
     st.dataframe(
         feed.drop(columns=["accession"]),
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         column_config={
             "pct_changed": st.column_config.ProgressColumn(
                 "Text changed", format="percent", min_value=0, max_value=1
@@ -98,7 +106,7 @@ def page_feed() -> None:
             "n_added": "Added",
             "n_modified": "Modified",
             "n_removed": "Removed",
-            "filed_at": "Filed",
+            "filed_at": st.column_config.DateColumn("Filed"),
         },
     )
 
@@ -129,14 +137,14 @@ def page_company() -> None:
                 compared["accession"],
                 format_func=lambda a: (
                     f"FY{compared.set_index('accession').loc[a, 'fiscal_year']} "
-                    f"(filed {compared.set_index('accession').loc[a, 'filed_at']})"
+                    f"(filed {compared.set_index('accession').loc[a, 'filed_at']:%Y-%m-%d})"
                 ),
             )
             row = compared.set_index("accession").loc[accession]
             st.metric(
                 "Risk Factors text changed",
                 f"{row['pct_changed']:.0%}",
-                help="Share of current section characters in added or modified units.",
+                help="Estimated share of the text that is new or rewritten.",
             )
             changes = q.filing_changes(con, accession)
             types = st.multiselect(
@@ -152,15 +160,15 @@ def page_company() -> None:
                     _text(ch["materiality"]),
                 )
                 label = " · ".join(p for p in parts if p)
-                with st.expander(f"{label} — {_text(ch['summary']) or '(not labeled)'}"):
+                with st.expander(f"{label} — {_text(ch['summary']) or _risk_title(ch)}"):
                     if pd.notna(ch["evidence_verified"]) and not ch["evidence_verified"]:
                         st.warning("Evidence quote could not be found verbatim in the filing.")
                     old, new = word_diff_html(_text(ch["prior_text"]), _text(ch["current_text"]))
                     c1, c2 = st.columns(2)
                     c1.markdown("**Prior filing**")
-                    c1.markdown(old or "_(none)_", unsafe_allow_html=True)
+                    c1.html(old or "<em>(none)</em>")
                     c2.markdown("**Current filing**")
-                    c2.markdown(new or "_(none)_", unsafe_allow_html=True)
+                    c2.html(new or "<em>(none)</em>")
     with right:
         st.subheader("Financial trend")
         metrics = q.available_metrics(con, cik)
@@ -173,7 +181,7 @@ def page_company() -> None:
         trend = q.financial_trend(con, cik, metric)
         base = alt.Chart(trend).encode(x=alt.X("fiscal_year:O", title="Fiscal year"))
         line = base.mark_line(color=SINGLE_SERIES, strokeWidth=2).encode(
-            y=alt.Y("value:Q", title=metric)
+            y=alt.Y("value:Q", title=None, axis=alt.Axis(labelExpr=COMPACT_NUMBER))
         )
         points = base.mark_point(filled=True, size=80, strokeWidth=2, stroke="white").encode(
             y="value:Q",
@@ -191,14 +199,14 @@ def page_company() -> None:
             ],
         )
         st.altair_chart(
-            (line + points).properties(height=320, title=f"{ticker} {metric} by fiscal year"),
-            use_container_width=True,
+            (line + points).properties(height=320, title=f"{ticker} {metric}"),
+            width="stretch",
         )
         st.caption(
             "Red triangles: YoY change more than the configured z-score from the "
             "company's own history or its sector peers."
         )
-        st.dataframe(trend, hide_index=True, use_container_width=True)
+        st.dataframe(trend, hide_index=True, width="stretch")
 
 
 def page_sector() -> None:
@@ -229,13 +237,13 @@ def page_sector() -> None:
                 alt.Tooltip("change:Q", format="+d"),
             ],
         )
-        .properties(height=28 * len(rising) + 40)
+        .properties(height=alt.Step(32))
     )
-    st.altair_chart(chart, use_container_width=True)
+    st.altair_chart(chart, width="stretch")
     st.dataframe(
         rising,
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         column_config={
             "latest": f"FY{latest}",
             "previous": f"FY{previous}",
@@ -279,16 +287,25 @@ def page_leaderboard() -> None:
             ],
         )
         .properties(
-            height=28 * len(top) + 40,
-            title=f"Top {len(top)} companies by Risk Factors text changed, FY{year}",
+            height=alt.Step(32),
+            title=f"Risk Factors text changed by company, FY{year}",
         )
     )
-    st.altair_chart(chart, use_container_width=True)
+    st.altair_chart(chart, width="stretch")
     st.caption(
         "Lazy Prices (Cohen, Malloy & Nguyen, 2020) found that firms which change "
         "their 10-K language a lot tend to underperform afterwards."
     )
-    st.dataframe(board, hide_index=True, use_container_width=True)
+    st.dataframe(
+        board,
+        hide_index=True,
+        width="stretch",
+        column_config={
+            "filed_at": st.column_config.DateColumn("Filed"),
+            "pct_changed": st.column_config.NumberColumn("Text changed", format="percent"),
+            "similarity": st.column_config.NumberColumn("Similarity", format="%.3f"),
+        },
+    )
 
 
 st.navigation(

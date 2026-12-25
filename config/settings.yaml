@@ -22,7 +22,7 @@ paths:
   warehouse: data/warehouse.duckdb
 
 parse:
-  parser_version: "1.0"                        # bump to force re-parsing of all filings
+  parser_version: "1.1"                        # bump to force re-parsing of all filings
   sections: ["1A"]                             # supported: 1A, 3, 7, 9A
   min_section_chars: 2000                      # shorter = probably a cross-reference, not the section
   max_heading_chars: 400                       # longer emphasized blocks are body text, not headings
@@ -38,6 +38,8 @@ alignment:
   unchanged_threshold: 0.97                    # cosine above this (+ fuzzy check) = unchanged
   modified_threshold: 0.75                     # below this there is no match: added / removed
   unchanged_min_fuzzy: 0.95                    # word-level text ratio required for "unchanged"
+  name_aliases:                                # company renames are not risk changes: old -> new
+    JPMorgan Chase: JPMorganChase              # restyled in the FY2024 10-K
 
 llm:
   enabled: true                                # false = run alignment only (embeddings-only ablation)
